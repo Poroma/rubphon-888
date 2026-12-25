@@ -13,7 +13,7 @@
 | ลงทะเบียน (session.html / register.html) | ✅ QR + ลิงก์ |
 | Session ย้อนหลัง (history.html) | ✅ สลับ Session, ดูรายชื่อ / ผลจับรางวัล / ผลสอยดาว, ลบ |
 | Backend Google Sheets (backend/Code.gs) | ✅ เขียนและทดสอบกับ Sheet จำลองแล้ว · ⚠️ ยังไม่ยืนยันบน Sheet จริง |
-| เว็บไซต์ (GitHub Pages) | ✅ ดู URL ใน README หัวข้อ "เว็บไซต์" |
+| เว็บไซต์ (GitHub Pages) | ✅ https://poroma.github.io/rubphon-888/ · repo: https://github.com/Poroma/rubphon-888 (push `main` = อัปเดตเว็บ) |
 
 ## ต้องทำก่อนใช้งานจริง (สำคัญ)
 

@@ -3,6 +3,12 @@
 เว็บสำหรับงานอีเวนต์: เลือกโปรแกรม → ลงทะเบียนผ่าน QR → จับรางวัล
 เป็น HTML/CSS/JS ล้วน ไม่ต้อง build เปิด `index.html` ได้เลย (หน้าตาอิงจาก [DESIGN.md](DESIGN.md))
 
+## เว็บไซต์
+
+- เว็บจริง: https://poroma.github.io/rubphon-888/ (GitHub Pages จาก branch `main` — push แล้วเว็บอัปเดตเองภายใน ~1 นาที)
+- Repo: https://github.com/Poroma/rubphon-888
+- งานที่เหลือ / สถานะล่าสุด: [Continue.md](Continue.md)
+
 ## โครงสร้างหน้า
 
 ```
