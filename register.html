@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ลงทะเบียน · รับพร@888</title>
+<meta name="claude:search" content="หน้าลงทะเบียนสำหรับผู้เข้าร่วมงาน เปิดจากการสแกน QR บนมือถือ กรอกชื่อ-นามสกุลและรหัส แล้วกดลงทะเบียนเพื่อรับสิทธิ์ลุ้นรางวัล แสดงหน้ายืนยันพร้อมลำดับที่ การ์ดเดียวกลางจอ Event sign-up, check-in form.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2332175f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/base.css">
+<script>/* apply saved theme before paint (avoids a flash) */try{const p=JSON.parse(localStorage.getItem('rp-ui')||'{}');if(p.theme)document.documentElement.dataset.theme=p.theme;if(p.palette)document.documentElement.dataset.palette=p.palette}catch(e){}</script>
+<style>
+/* ===== Register-only styles (mobile-first) ===== */
+body { min-height: 100vh; display: flex; flex-direction: column; }
+.band { background: var(--color-primary); color: var(--color-on-primary); padding: var(--space-10) var(--space-4) var(--space-16); text-align: center; }
+.band .logo { width: 56px; height: 56px; margin: 0 auto var(--space-3); border-radius: var(--radius-lg); }
+.band .logo svg.lucide { width: 32px; height: 32px; }
+.band h1 { font-size: var(--text-xl); }
+.band p { opacity: .9; font-size: var(--text-sm); }
+.sheet { width: min(480px, calc(100% - var(--space-8))); margin: calc(-1 * var(--space-10)) auto var(--space-10); }
+.sheet .card { padding: var(--space-6); }
+.ses-name { font-size: var(--text-lg); font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.ses-date { color: var(--color-text-muted); font-size: var(--text-sm); margin-bottom: var(--space-6); }
+.fields { display: grid; gap: var(--space-4); }
+.req { color: var(--color-danger); }
+.input.err { border-color: var(--color-danger); }
+.err-text { color: var(--color-danger); font-size: var(--text-sm); margin-top: var(--space-1); line-height: 1.5; }
+.submit { width: 100%; margin-top: var(--space-6); }
+.state { text-align: center; padding: var(--space-6) 0; }
+.state .big {
+  width: 72px; height: 72px; border-radius: var(--radius-full); margin: 0 auto var(--space-4);
+  display: grid; place-items: center;
+}
+.state .big svg.lucide { width: 36px; height: 36px; }
+.state.ok .big { background: color-mix(in srgb, var(--color-success) 14%, var(--color-surface)); color: var(--color-success); }
+.state.bad .big { background: color-mix(in srgb, var(--color-warning) 14%, var(--color-surface)); color: var(--color-warning); }
+.state h2 { font-size: var(--text-xl); font-weight: 700; margin-bottom: var(--space-2); }
+.state .who { font-size: var(--text-2xl); font-weight: 700; color: var(--color-primary); line-height: 1.5; overflow-wrap: anywhere; }
+.state .no { font-family: var(--font-mono); color: var(--color-text-muted); margin-top: var(--space-1); }
+.state p { color: var(--color-text-muted); }
+.again { margin-top: var(--space-6); }
+footer { margin-top: auto; text-align: center; color: var(--color-text-muted); font-size: var(--text-xs); padding: var(--space-6); }
+</style>
+</head>
+<body>
+
+<div class="band">
+  <div class="logo" aria-hidden="true"><i data-lucide="crown"></i></div>
+  <h1>รับพร@888</h1>
+  <p>ลงทะเบียนเพื่อรับสิทธิ์ลุ้นรางวัล</p>
+</div>
+
+<main class="sheet" style="padding:0">
+  <div class="card" id="view" aria-live="polite">
+    <div class="state"><p>กำลังโหลด…</p></div>
+  </div>
+</main>
+
+<footer>รับพร@888</footer>
+
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script>
+{
+  const { $, esc, icons, thaiDate } = UI;
+  // Session id comes from the link: register.html#ABC123
+  const sid = () => decodeURIComponent(location.hash.slice(1)).trim().toUpperCase();
+  const meKey = id => 'rp-me-' + id; // remembers this device's registration
+
+  const view = html => { $('view').innerHTML = html; icons(); };
+
+  const stateBad = (title, msg) => view(`<div class="state bad">
+      <div class="big"><i data-lucide="triangle-alert"></i></div>
+      <h2>${esc(title)}</h2><p>${esc(msg)}</p></div>`);
+
+  const stateOk = (s, me) => view(`<div class="state ok">
+      <div class="big"><i data-lucide="check"></i></div>
+      <h2>ลงทะเบียนสำเร็จ</h2>
+      <p class="who">${esc(me.name)}</p>
+      <p class="no">ลำดับที่ ${esc(me.no)}</p>
+      <p style="margin-top:var(--space-4)">${esc(s.title)} · ${esc(thaiDate(s.date))}</p>
+      <p>รอลุ้นรางวัลได้เลย</p>
+      <button class="btn btn-ghost again" id="again" type="button"><i data-lucide="user-plus"></i>ลงทะเบียนชื่ออื่น</button>
+    </div>`);
+
+  const form = s => {
+    view(`<p class="ses-name">${esc(s.title)}</p>
+      <p class="ses-date">${esc(thaiDate(s.date))}</p>
+      <form id="regForm" class="fields" novalidate>
+        <div>
+          <label class="lbl" for="fName">ชื่อ-นามสกุล <span class="req">*</span></label>
+          <input class="input" id="fName" name="name" autocomplete="name" required maxlength="80" placeholder="เช่น สมชาย ใจดี">
+          <p class="err-text" id="fErr" hidden></p>
+        </div>
+        <div>
+          <label class="lbl" for="fCode">รหัสพนักงาน / เบอร์โทร</label>
+          <input class="input" id="fCode" name="code" maxlength="40" placeholder="ไม่บังคับ">
+          <p class="helper">ใช้ยืนยันตัวตนตอนรับรางวัล</p>
+        </div>
+      </form>
+      <button class="btn btn-primary btn-lg submit" type="submit" form="regForm" id="submitBtn"><i data-lucide="check"></i>ลงทะเบียน</button>`);
+    $('fName').focus();
+    $('regForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const name = $('fName').value.trim();
+      const err = msg => { $('fErr').textContent = msg; $('fErr').hidden = false; $('fName').classList.add('err'); $('fName').focus(); };
+      if (!name) return err('กรุณากรอกชื่อ-นามสกุล');
+      $('submitBtn').disabled = true;
+      try {
+        const reg = await Store.register(s.id, { name, code: $('fCode').value });
+        const me = { name: reg.name, no: reg.no };
+        try { localStorage.setItem(meKey(s.id), JSON.stringify(me)); } catch (x) {}
+        stateOk(s, me);
+      } catch (x) {
+        $('submitBtn').disabled = false;
+        err(x.message);
+      }
+    });
+  };
+
+  const boot = async () => {
+    const id = sid();
+    if (!id) return stateBad('ไม่พบรหัส Session', 'กรุณาสแกน QR หรือเปิดลิงก์ที่ผู้จัดงานให้มาอีกครั้ง');
+    let s;
+    try { s = await Store.getSession(id); }
+    catch (x) { return stateBad('เชื่อมต่อระบบไม่ได้', x.message + ' — ลองรีเฟรชหน้านี้อีกครั้ง'); }
+    if (!s) return stateBad('ไม่พบ Session นี้', `รหัส ${id} ไม่มีในระบบ กรุณาสแกน QR ใหม่หรือติดต่อผู้จัดงาน`);
+    let me = null;
+    try { me = JSON.parse(localStorage.getItem(meKey(s.id)) || 'null'); } catch (x) {}
+    if (me) return stateOk(s, me);
+    if (!s.open) return stateBad('ปิดรับลงทะเบียนแล้ว', `${s.title} ปิดรับลงทะเบียนแล้ว กรุณาติดต่อผู้จัดงาน`);
+    form(s);
+  };
+
+  $('view').addEventListener('click', e => {
+    if (!e.target.closest('#again')) return;
+    try { localStorage.removeItem(meKey(sid())); } catch (x) {}
+    boot();
+  });
+  addEventListener('hashchange', boot);
+  boot();
+}
+</script>
+</body>
+</html>

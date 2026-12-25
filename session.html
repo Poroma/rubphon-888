@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ลงทะเบียน Session · รับพร@888</title>
+<meta name="claude:search" content="หน้าผู้จัดงานสำหรับสร้าง Session ลงทะเบียนประจำวัน แสดง QR code และลิงก์ให้ผู้เข้าร่วมสแกนลงทะเบียน ดูรายชื่อผู้ลงทะเบียนแบบตาราง เปิดหรือปิดรับลงทะเบียน และแสดง QR เต็มจอเพื่อฉายบนจอใหญ่ Event check-in, QR registration.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2332175f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/base.css">
+<script>/* apply saved theme before paint (avoids a flash) */try{const p=JSON.parse(localStorage.getItem('rp-ui')||'{}');if(p.theme)document.documentElement.dataset.theme=p.theme;if(p.palette)document.documentElement.dataset.palette=p.palette}catch(e){}</script>
+<style>
+/* ===== Session-only styles ===== */
+.layout { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) { .layout { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; } }
+.col { display: grid; gap: var(--space-6); }
+.fields { display: grid; gap: var(--space-4); }
+.actions { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-4); }
+
+.qr-wrap { display: grid; justify-items: center; gap: var(--space-4); text-align: center; }
+/* QR stays dark-on-white in every theme so phones can scan it */
+.qr-box { background: #ffffff; padding: var(--space-4); border-radius: var(--radius-lg); border: 1px solid var(--color-border); line-height: 0; }
+.qr-box img, .qr-box canvas { display: block; max-width: 100%; height: auto; }
+.code { font-family: var(--font-mono); font-size: var(--text-2xl); font-weight: 500; letter-spacing: .15em; color: var(--color-primary); }
+.link-row { display: flex; gap: var(--space-2); width: 100%; }
+.link-row .input { font-family: var(--font-mono); font-size: var(--text-sm); }
+.status { display: inline-flex; align-items: center; gap: var(--space-1); }
+.dot { width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--color-success); }
+.closed .dot { background: var(--color-text-muted); }
+.note {
+  display: flex; gap: var(--space-2); align-items: flex-start;
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-warning) 12%, var(--color-surface));
+  color: color-mix(in srgb, var(--color-warning) 70%, var(--color-text));
+  font-size: var(--text-sm); line-height: 1.5; text-align: left;
+}
+.note svg.lucide { margin-top: 2px; }
+.empty-state { text-align: center; padding: var(--space-10) var(--space-4); color: var(--color-text-muted); }
+.empty-state svg.lucide { width: 24px; height: 24px; display: block; margin: 0 auto var(--space-2); }
+td.name { font-weight: 600; }
+
+.qr-dlg { width: min(800px, calc(100vw - var(--space-8))); }
+.qr-dlg .dlg-body { display: grid; justify-items: center; gap: var(--space-4); text-align: center; padding: var(--space-10) var(--space-6) var(--space-6); }
+.qr-dlg h2 { font-size: var(--text-2xl); font-weight: 700; }
+.qr-dlg .dlg-actions { justify-content: center; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html" title="กลับหน้าเลือกโปรแกรม">
+      <div class="logo" aria-hidden="true"><i data-lucide="crown"></i></div>
+      <div>
+        <h1>ลงทะเบียน Session</h1>
+        <small>รับพร@888 · สำหรับผู้จัดงาน</small>
+      </div>
+    </a>
+    <a class="btn btn-ghost" href="history.html"><i data-lucide="history"></i><span class="hide-sm">ย้อนหลัง</span></a>
+    <a class="btn btn-ghost" href="index.html"><i data-lucide="house"></i><span class="hide-sm">หน้าหลัก</span></a>
+    <div data-shell-tools></div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="layout">
+      <div class="col">
+        <!-- Backend connection -->
+        <section class="card" aria-labelledby="hConn">
+          <div class="card-head">
+            <h2 id="hConn"><i data-lucide="database"></i>การเชื่อมต่อข้อมูล</h2>
+            <span class="badge" id="connBadge"></span>
+          </div>
+          <p class="helper" id="connText" style="margin:0"></p>
+          <form id="keyForm" class="row" style="margin-top:var(--space-4)" hidden autocomplete="off">
+            <div class="grow">
+              <label class="lbl" for="adminKey">รหัสผู้จัด (Admin key)</label>
+              <input class="input" id="adminKey" type="password" autocomplete="off" placeholder="ADMIN_KEY จาก Apps Script">
+            </div>
+            <button class="btn btn-secondary" type="submit"><i data-lucide="key-round"></i>บันทึกรหัส</button>
+          </form>
+        </section>
+
+        <!-- Session settings -->
+        <section class="card" aria-labelledby="hSes">
+          <div class="card-head">
+            <h2 id="hSes"><i data-lucide="calendar-days"></i>Session วันนี้</h2>
+            <span class="badge status" id="statusBadge" hidden><span class="dot"></span><span id="statusText"></span></span>
+          </div>
+          <form class="fields" id="sesForm" autocomplete="off">
+            <div>
+              <label class="lbl" for="sesTitle">ชื่องาน / Session</label>
+              <input class="input" id="sesTitle" placeholder="เช่น งานเลี้ยงปีใหม่ 2027" required>
+            </div>
+            <div>
+              <label class="lbl" for="sesDate">วันที่</label>
+              <input class="input" id="sesDate" type="date" required>
+            </div>
+          </form>
+          <div class="actions" id="sesActions"></div>
+        </section>
+
+        <!-- QR / link -->
+        <section class="card" aria-labelledby="hQr" id="qrCard" hidden>
+          <div class="card-head">
+            <h2 id="hQr"><i data-lucide="qr-code"></i>QR / ลิงก์ลงทะเบียน</h2>
+          </div>
+          <div class="qr-wrap">
+            <div class="qr-box" id="qr" aria-label="QR code สำหรับลงทะเบียน" role="img"></div>
+            <div>
+              <p class="muted" style="font-size:var(--text-sm)">รหัส Session</p>
+              <p class="code" id="code">—</p>
+            </div>
+            <div class="link-row">
+              <label for="regLink" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">ลิงก์ลงทะเบียน</label>
+              <input class="input" id="regLink" readonly>
+              <button class="btn btn-secondary btn-icon" id="copyLink" type="button" aria-label="คัดลอกลิงก์" title="คัดลอกลิงก์"><i data-lucide="copy"></i></button>
+            </div>
+            <div class="actions" style="justify-content:center;margin-top:0">
+              <button class="btn btn-primary" id="qrFull" type="button"><i data-lucide="maximize"></i>แสดง QR เต็มจอ</button>
+              <a class="btn btn-secondary" id="openReg" href="register.html" target="_blank" rel="noopener"><i data-lucide="external-link"></i>เปิดหน้าลงทะเบียน</a>
+            </div>
+            <div class="note" id="fileNote" hidden>
+              <i data-lucide="triangle-alert"></i>
+              <span>ตอนนี้เปิดไฟล์จากเครื่อง (file://) มือถือจะเปิดลิงก์นี้ไม่ได้ ต้องอัปโหลดขึ้นเว็บเซิร์ฟเวอร์ก่อน แล้วใส่ที่อยู่เว็บด้านล่าง</span>
+            </div>
+            <div style="width:100%;text-align:left">
+              <label class="lbl" for="baseUrl">ที่อยู่หน้าลงทะเบียน (เมื่อขึ้นเว็บจริง)</label>
+              <input class="input" id="baseUrl" type="url" placeholder="https://your-domain/register.html">
+              <p class="helper">เว้นว่างไว้เพื่อใช้ register.html ในโฟลเดอร์เดียวกับหน้านี้</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Registrations -->
+      <section class="card" aria-labelledby="hRegs">
+        <div class="card-head">
+          <h2 id="hRegs"><i data-lucide="users"></i>ผู้ลงทะเบียน</h2>
+          <span class="badge num" id="regCount">0 คน</span>
+        </div>
+        <div class="actions" style="margin:0 0 var(--space-4)">
+          <a class="btn btn-secondary btn-sm" href="raffle.html"><i data-lucide="ticket"></i>ไปหน้าจับรางวัล</a>
+          <button class="btn btn-secondary btn-sm" id="copyNames" type="button"><i data-lucide="copy"></i>คัดลอกรายชื่อ</button>
+          <button class="btn btn-ghost btn-sm danger" id="clearRegs" type="button"><i data-lucide="trash-2"></i>ล้างรายชื่อ</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th class="r">ลำดับ</th><th>ชื่อ-นามสกุล</th><th>รหัส</th><th class="r">เวลา</th><th><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">ลบ</span></th></tr></thead>
+            <tbody id="regBody"></tbody>
+          </table>
+        </div>
+        <p class="helper" style="margin-top:var(--space-3)">รายการอัปเดตอัตโนมัติเมื่อมีผู้ลงทะเบียน (โหมดทดสอบ: เฉพาะเบราว์เซอร์เครื่องนี้ — ดู js/store.js)</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- Fullscreen QR -->
+<dialog class="qr-dlg" id="qrDlg" aria-labelledby="qrDlgTitle">
+  <div class="dlg-body">
+    <h2 id="qrDlgTitle">สแกนเพื่อลงทะเบียน</h2>
+    <p class="muted" id="qrDlgSub"></p>
+    <div class="qr-box" id="qrBig" role="img" aria-label="QR code สำหรับลงทะเบียน"></div>
+    <p class="code" id="qrDlgCode"></p>
+  </div>
+  <div class="dlg-actions">
+    <button class="btn btn-secondary" id="qrDlgClose" type="button"><i data-lucide="x"></i>ปิด</button>
+  </div>
+</dialog>
+
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script>
+{
+  const { $, esc, icons, toast, ask, prefs, today, thaiDate, copy } = UI;
+  let session = null;
+
+  /** Runs an async action; shows the error as a toast instead of failing silently. */
+  const guard = fn => async (...args) => {
+    try { return await fn(...args); }
+    catch (e) { toast(e.message, true); }
+  };
+  /** Disables a button while its action runs (Google Sheets replies take 1–3 s). */
+  const busy = async (btn, fn) => {
+    if (btn) btn.disabled = true;
+    try { return await fn(); } finally { if (btn) btn.disabled = false; }
+  };
+
+  const regUrl = id => {
+    const base = (prefs.get().regBase || '').trim() || new URL('register.html', location.href).href;
+    return base.split('#')[0] + '#' + id; // session id travels in the hash: register.html#ABC123
+  };
+
+  const drawQr = (el, text, size) => {
+    el.innerHTML = '';
+    if (!window.QRCode) { el.textContent = 'โหลดตัวสร้าง QR ไม่สำเร็จ'; el.style.lineHeight = 1.5; return; }
+    new QRCode(el, { text, width: size, height: size, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+  };
+
+  /* ----- Connection card ----- */
+  const renderConn = () => {
+    const sheets = Store.mode === 'sheets';
+    const b = $('connBadge');
+    b.className = 'badge ' + (sheets ? (Store.hasAdminKey() ? 'success' : '') : 'muted');
+    b.textContent = sheets ? (Store.hasAdminKey() ? 'Google Sheets' : 'ต้องใส่รหัสผู้จัด') : 'โหมดทดสอบ';
+    $('connText').textContent = sheets
+      ? 'ข้อมูลบันทึกลง Google Sheet ผ่าน Apps Script ผู้เข้าร่วมลงทะเบียนจากมือถือได้'
+      : 'ยังไม่ได้ตั้งค่า Google Sheets ข้อมูลเก็บเฉพาะในเบราว์เซอร์เครื่องนี้ ใส่ Web app URL ใน js/config.js เพื่อเชื่อมต่อ';
+    $('keyForm').hidden = !sheets;
+    $('adminKey').value = prefs.get().adminKey || '';
+  };
+
+  const renderSession = () => {
+    const has = !!session;
+    $('qrCard').hidden = !has;
+    $('statusBadge').hidden = !has;
+    if (has) {
+      $('statusBadge').classList.toggle('success', session.open);
+      $('statusBadge').classList.toggle('muted', !session.open);
+      $('statusBadge').classList.toggle('closed', !session.open);
+      $('statusText').textContent = session.open ? 'เปิดรับลงทะเบียน' : 'ปิดรับแล้ว';
+      const url = regUrl(session.id);
+      $('regLink').value = url;
+      $('openReg').href = url;
+      $('code').textContent = session.id;
+      drawQr($('qr'), url, 220);
+    }
+    $('sesActions').innerHTML = has ? `
+      <button class="btn btn-secondary" type="submit" form="sesForm" id="saveBtn"><i data-lucide="check"></i>บันทึก</button>
+      <button class="btn btn-secondary" type="button" id="toggleOpen"><i data-lucide="${session.open ? 'lock' : 'lock-open'}"></i>${session.open ? 'ปิดรับลงทะเบียน' : 'เปิดรับลงทะเบียน'}</button>
+      <button class="btn btn-ghost" type="button" id="newSes"><i data-lucide="plus"></i>สร้าง Session ใหม่</button>`
+      : `<button class="btn btn-primary" type="submit" form="sesForm" id="saveBtn"><i data-lucide="plus"></i>สร้าง Session</button>`;
+    icons();
+  };
+
+  let lastRegs = [];
+  const renderRegs = async () => {
+    const regs = session && Store.hasAdminKey() ? await Store.listRegistrations(session.id) : [];
+    lastRegs = regs;
+    $('regCount').textContent = regs.length.toLocaleString('th-TH') + ' คน';
+    $('copyNames').disabled = $('clearRegs').disabled = !regs.length;
+    const emptyMsg = !session ? ['calendar-plus', 'สร้าง Session ก่อนเพื่อเริ่มรับลงทะเบียน']
+      : !Store.hasAdminKey() ? ['key-round', 'ใส่รหัสผู้จัดด้านซ้ายเพื่อดูรายชื่อ']
+      : ['user-plus', 'ยังไม่มีผู้ลงทะเบียน ให้ผู้เข้าร่วมสแกน QR'];
+    $('regBody').innerHTML = regs.length ? regs.map((r, i) => `<tr>
+        <td class="r">${i + 1}</td>
+        <td class="name">${esc(r.name)}</td>
+        <td class="muted">${esc(r.code || '—')}</td>
+        <td class="r muted">${esc(new Date(r.time).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }))}</td>
+        <td class="r"><button class="btn btn-ghost btn-sm btn-icon danger" type="button" data-del="${esc(r.id)}" aria-label="ลบ ${esc(r.name)}" title="ลบ"><i data-lucide="trash-2"></i></button></td>
+      </tr>`).join('') : `<tr><td colspan="5" class="empty-state"><i data-lucide="${emptyMsg[0]}"></i>${emptyMsg[1]}</td></tr>`;
+    icons();
+  };
+
+  const load = guard(async () => {
+    session = await Store.getActiveSession();
+    $('sesTitle').value = session ? session.title : '';
+    $('sesDate').value = session ? session.date : today();
+    renderSession();
+    await renderRegs();
+  });
+
+  /* ----- Events ----- */
+  $('keyForm').addEventListener('submit', e => {
+    e.preventDefault();
+    prefs.set({ adminKey: $('adminKey').value.trim() });
+    renderConn();
+    load();
+    toast('บันทึกรหัสผู้จัดแล้ว');
+  });
+
+  $('sesForm').addEventListener('submit', guard(async e => {
+    e.preventDefault();
+    const title = $('sesTitle').value.trim();
+    const date = $('sesDate').value || today();
+    if (!title) { $('sesTitle').focus(); return toast('กรุณาใส่ชื่องาน', true); }
+    if (!Store.hasAdminKey()) { $('adminKey').focus(); return toast('กรุณาใส่รหัสผู้จัดก่อน', true); }
+    await busy($('saveBtn'), async () => {
+      if (session) {
+        session = await Store.updateSession(session.id, { title, date });
+        toast('บันทึกแล้ว');
+      } else {
+        session = await Store.createSession({ title, date });
+        toast('สร้าง Session แล้ว ให้ผู้เข้าร่วมสแกน QR ได้เลย');
+      }
+    });
+    renderSession();
+    await renderRegs();
+  }));
+
+  $('sesActions').addEventListener('click', guard(async e => {
+    const t = e.target.closest('#toggleOpen');
+    if (t) {
+      await busy(t, async () => { session = await Store.updateSession(session.id, { open: !session.open }); });
+      renderSession();
+      toast(session.open ? 'เปิดรับลงทะเบียนแล้ว' : 'ปิดรับลงทะเบียนแล้ว');
+    }
+    if (e.target.closest('#newSes')) {
+      ask('สร้าง Session ใหม่', 'Session ปัจจุบัน รายชื่อ ผลจับรางวัล และผลสอยดาวจะถูกเก็บไว้ในหน้าย้อนหลัง เมื่อสร้างแล้ว หน้าจับรางวัลและสอยดาวจะล้างข้อมูล เพื่อเริ่มใหม่', 'สร้างใหม่', () => {
+        session = null;
+        $('sesTitle').value = '';
+        $('sesDate').value = today();
+        renderSession(); renderRegs();
+        $('sesTitle').focus();
+      }, { danger: false, icon: 'plus' });
+    }
+  }));
+
+  $('copyLink').addEventListener('click', () => copy($('regLink').value, 'คัดลอกลิงก์แล้ว'));
+  $('copyNames').addEventListener('click', () => copy(lastRegs.map(r => r.name).join('\n'), `คัดลอก ${lastRegs.length} รายชื่อแล้ว`));
+  $('clearRegs').addEventListener('click', () => {
+    ask('ล้างรายชื่อผู้ลงทะเบียน', `รายชื่อทั้งหมด ${lastRegs.length} คนใน “${session.title}” จะถูกลบ`, 'ล้างรายชื่อ', guard(async () => {
+      await Store.clearRegistrations(session.id);
+      await renderRegs();
+      toast('ล้างรายชื่อแล้ว');
+    }));
+  });
+  $('regBody').addEventListener('click', e => {
+    const b = e.target.closest('[data-del]');
+    if (!b) return;
+    const r = lastRegs.find(x => x.id === b.dataset.del);
+    if (!r) return;
+    ask('ลบผู้ลงทะเบียน', `ต้องการลบ “${r.name}” ออกจากรายชื่อใช่หรือไม่?`, 'ลบ', guard(async () => {
+      await Store.removeRegistration(session.id, r.id);
+      await renderRegs();
+    }));
+  });
+
+  $('baseUrl').value = prefs.get().regBase || '';
+  $('baseUrl').addEventListener('change', e => { prefs.set({ regBase: e.target.value.trim() }); renderSession(); });
+  $('fileNote').hidden = location.protocol !== 'file:';
+
+  $('qrFull').addEventListener('click', () => {
+    const size = Math.floor(Math.min(innerHeight * 0.55, innerWidth * 0.75, 560));
+    $('qrDlgSub').textContent = `${session.title} · ${thaiDate(session.date)}`;
+    $('qrDlgCode').textContent = session.id;
+    drawQr($('qrBig'), regUrl(session.id), size);
+    $('qrDlg').showModal();
+    $('qrDlgClose').focus();
+  });
+  $('qrDlgClose').addEventListener('click', () => $('qrDlg').close());
+
+  // Live list: polls Google Sheets every POLL_MS (or reacts to other tabs in test mode)
+  let polling = false;
+  Store.subscribe(async () => {
+    if (polling || !session) return;
+    polling = true;
+    try { await renderRegs(); } catch (e) { /* keep last list; next poll retries */ }
+    finally { polling = false; }
+  });
+
+  renderConn();
+  load();
+}
+</script>
+</body>
+</html>

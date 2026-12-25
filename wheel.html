@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>วงล้อสุ่ม · รับพร@888</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2332175f'/%3E%3C/svg%3E">
+<meta name="claude:search" content="วงล้อสุ่ม ใส่รายการหรือรายชื่อบรรทัดละ 1 รายการ กดหมุนวงล้อแล้วหยุดที่ผลสุ่ม ใส่ซ้ำเพื่อเพิ่มโอกาส เลือกเอาผลที่ได้ออกจากวงล้อ นำรายชื่อจากการลงทะเบียนได้ มีเสียง โหมดเต็มจอ ประวัติผลการสุ่ม Spin the wheel, random picker, wheel of names.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/base.css">
+<script>/* apply saved theme before paint (avoids a flash) */try{const p=JSON.parse(localStorage.getItem('rp-ui')||'{}');if(p.theme)document.documentElement.dataset.theme=p.theme;if(p.palette)document.documentElement.dataset.palette=p.palette}catch(e){}</script>
+<style>
+/* ===== Wheel-only styles (shared ones live in css/) ===== */
+.grid { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) {
+  .grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+  .side { position: sticky; top: 88px; }
+}
+.side { display: grid; gap: var(--space-6); }
+
+.machine { padding: 0; overflow: hidden; }
+.machine-top {
+  background: var(--color-primary); color: var(--color-on-primary);
+  padding: var(--space-5) var(--space-6);
+  display: flex; align-items: center; gap: var(--space-4);
+}
+.machine-top .now { flex: 1; min-width: 0; }
+.machine-top .now span { font-size: var(--text-sm); opacity: .85; display: block; line-height: 1.5; }
+.machine-top .now strong { font-family: var(--font-heading); font-size: var(--text-2xl); font-weight: 700; line-height: 1.5; display: block; overflow-wrap: anywhere; }
+.machine-top .tools { display: flex; gap: var(--space-2); }
+.machine-top .btn-on-primary:focus-visible { outline-color: var(--color-on-primary); }
+
+.machine-body { padding: var(--space-8) var(--space-6); display: grid; gap: var(--space-6); justify-items: center; }
+
+/* Wheel. TODO(design): component-specific sizes (wheel diameter, pointer, hub) */
+.wheel-box { position: relative; width: min(100%, 520px); aspect-ratio: 1; }
+.wheel-box canvas { width: 100%; height: 100%; display: block; cursor: pointer; border-radius: 50%; box-shadow: var(--shadow-lg); }
+.wheel-box canvas:focus-visible { outline: var(--focus-ring-width) solid var(--color-primary); outline-offset: 6px; }
+.pointer {
+  position: absolute; left: 50%; top: -6px; transform: translateX(-50%); z-index: 2;
+  width: 0; height: 0; pointer-events: none;
+  border-left: 18px solid transparent; border-right: 18px solid transparent;
+  border-top: 34px solid var(--color-text);
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / .25));
+}
+.hub {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2;
+  width: 18%; aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  display: grid; place-items: center;
+  background: var(--color-primary-900); color: var(--color-gold);
+  border: 4px solid var(--color-surface); box-shadow: var(--shadow-md);
+}
+.hub svg.lucide { width: 45%; height: 45%; stroke-width: 1.75; }
+
+.spin-area { display: grid; gap: var(--space-3); justify-items: center; text-align: center; }
+.spin-btn { min-width: 240px; height: 56px; font-size: var(--text-lg); border-radius: var(--radius-full); box-shadow: var(--shadow-md); }
+.spin-btn svg.lucide { width: 24px; height: 24px; }
+.spin-btn.spinning svg.lucide { animation: rot 0.8s linear infinite; }
+
+.row-btns { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-3); }
+.row-btns .btn { flex: 1 1 auto; }
+#items { min-height: 220px; }
+
+.results { margin-top: var(--space-6); }
+td.winner { font-weight: 600; }
+tr.fresh { animation: fresh 1.6s var(--ease-standard); }
+@keyframes fresh { from { background: var(--color-primary-100); } to { background: transparent; } }
+
+.win-dlg .dlg-body { text-align: center; padding: var(--space-10) var(--space-6) var(--space-6); }
+.win-icon {
+  width: 64px; height: 64px; border-radius: var(--radius-full); margin: 0 auto var(--space-4);
+  display: grid; place-items: center; background: var(--color-primary-100); color: var(--color-primary);
+}
+.win-icon svg.lucide { width: 32px; height: 32px; }
+.win-name { font-family: var(--font-heading); font-size: var(--text-4xl); font-weight: 700; line-height: 1.5; color: var(--color-primary); margin: var(--space-2) 0; overflow-wrap: anywhere; }
+.win-dlg .dlg-actions { justify-content: center; flex-wrap: wrap; }
+
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 100; }
+
+.machine.expanded {
+  position: fixed; inset: 0; z-index: 50; width: 100%; height: 100%;
+  border: 0; border-radius: 0; box-shadow: none;
+  display: flex; flex-direction: column; background: var(--color-background);
+}
+.machine.expanded .machine-top { padding: var(--space-6) var(--space-10); }
+.machine.expanded .machine-top .now strong { font-size: var(--text-3xl); }
+.machine.expanded .machine-body { flex: 1; min-height: 0; align-content: center; padding: var(--space-6) var(--space-10); }
+/* TODO(design): presentation-size wheel */
+.machine.expanded .wheel-box { width: min(92vw, calc(100vh - 280px)); }
+.machine.expanded .spin-btn { height: 64px; min-width: 300px; font-size: var(--text-xl); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html" title="กลับหน้าเลือกโปรแกรม">
+      <div class="logo" aria-hidden="true"><i data-lucide="crown"></i></div>
+      <div>
+        <h1>วงล้อสุ่ม</h1>
+        <small>รับพร@888 · หมุนวงล้อเพื่อสุ่มผล</small>
+      </div>
+    </a>
+    <a class="btn btn-ghost" href="index.html"><i data-lucide="house"></i><span class="hide-sm">หน้าหลัก</span></a>
+    <button class="btn btn-ghost btn-icon" id="soundBtn" type="button" aria-pressed="true" aria-label="ปิดเสียง" title="ปิดเสียง"><i data-lucide="volume-2"></i></button>
+    <div data-shell-tools></div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="grid">
+
+      <!-- Wheel -->
+      <section class="card machine" id="machine" aria-labelledby="lastName">
+        <div class="machine-top">
+          <div class="now">
+            <span>ผลล่าสุด</span>
+            <strong id="lastName">—</strong>
+          </div>
+          <div class="tools">
+            <button class="btn btn-on-primary btn-icon" id="soundBtn2" type="button" aria-label="ปิดเสียง" title="ปิดเสียง"><i data-lucide="volume-2"></i></button>
+            <button class="btn btn-on-primary btn-icon" id="fsBtn" type="button" aria-label="ขยายเต็มหน้าจอ" title="ขยายเต็มหน้าจอ"><i data-lucide="maximize"></i></button>
+          </div>
+        </div>
+
+        <div class="machine-body">
+          <div class="wheel-box" id="wheelBox">
+            <div class="pointer" aria-hidden="true"></div>
+            <canvas id="wheel" tabindex="0" role="button" aria-label="วงล้อ — กดเพื่อหมุน"></canvas>
+            <div class="hub" aria-hidden="true"><i data-lucide="crown"></i></div>
+          </div>
+          <p class="sr" id="wheelLive" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></p>
+
+          <div class="spin-area">
+            <button class="btn btn-primary btn-lg spin-btn" id="spinBtn" type="button">
+              <i data-lucide="refresh-cw"></i><span>หมุนวงล้อ</span>
+            </button>
+            <p class="helper">กด <kbd>Space</kbd> หมุน · <kbd>M</kbd> เปิด/ปิดเสียง · <kbd>F</kbd> เต็มหน้าจอ</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Side -->
+      <div class="side">
+        <section class="card" aria-labelledby="hItems">
+          <div class="card-head">
+            <h2 id="hItems"><i data-lucide="list"></i>รายการบนวงล้อ</h2>
+            <span class="badge num" id="itemCount">0 ช่อง</span>
+          </div>
+          <label class="lbl" for="items">รายการ (บรรทัดละ 1 รายการ)</label>
+          <textarea class="input" id="items" placeholder="พิมพ์หรือวางรายชื่อ / ตัวเลือกที่นี่"></textarea>
+          <p class="helper">ใส่ซ้ำกี่บรรทัด = มีกี่ช่องบนวงล้อ (เพิ่มโอกาส)</p>
+          <div class="row-btns">
+            <button class="btn btn-secondary" id="shuffleBtn" type="button"><i data-lucide="shuffle"></i>สลับลำดับ</button>
+            <button class="btn btn-secondary" id="importBtn" type="button"><i data-lucide="download"></i>นำรายชื่อจากการลงทะเบียน</button>
+          </div>
+          <p class="helper" id="importHint"></p>
+          <label class="check"><input type="checkbox" id="removeWinner"> เอาผลที่สุ่มได้ออกจากวงล้ออัตโนมัติ</label>
+        </section>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <section class="card results" aria-labelledby="hResults">
+      <div class="card-head">
+        <h2 id="hResults"><i data-lucide="history"></i>ประวัติการสุ่ม</h2>
+        <button class="btn btn-secondary btn-sm" id="copyBtn" type="button"><i data-lucide="copy"></i>คัดลอกผล</button>
+        <button class="btn btn-ghost btn-sm danger" id="clearBtn" type="button"><i data-lucide="trash-2"></i>ล้างประวัติ</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th class="r">ครั้งที่</th><th>ผลที่ได้</th><th class="r">เวลา</th></tr></thead>
+          <tbody id="resultBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- Result dialog -->
+<dialog class="win-dlg" id="winDlg" aria-labelledby="winName">
+  <div class="dlg-body">
+    <div class="win-icon"><i data-lucide="party-popper"></i></div>
+    <p class="muted">วงล้อหยุดที่</p>
+    <p class="win-name" id="winName">—</p>
+    <p class="muted" id="winNote"></p>
+  </div>
+  <div class="dlg-actions">
+    <button class="btn btn-ghost" id="winRemove" type="button"><i data-lucide="circle-minus"></i>เอาออกจากวงล้อ</button>
+    <button class="btn btn-secondary" id="winClose" type="button"><i data-lucide="check"></i>ตกลง</button>
+    <button class="btn btn-primary" id="winNext" type="button"><i data-lucide="refresh-cw"></i>หมุนต่อ</button>
+  </div>
+</dialog>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script>
+{
+  const KEY = 'rp-wheel-v1';
+  const { $, esc, icons, toast, ask } = UI;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const TAU = Math.PI * 2;
+
+  const DEFAULTS = { items: '', removeWinner: false, results: [], sound: true };
+  let state;
+  let spinning = false;
+  let rot = 0;            // wheel rotation (radians)
+  let pending = null;     // last result waiting for the dialog to close: { name, index }
+
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+  const items = () => state.items.split('\n').map(s => s.trim()).filter(Boolean);
+  const rand = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+
+  /* ----- Sound (Web Audio, no files) ----- */
+  let ac = null;
+  const audio = () => {
+    if (!state.sound) return null;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      return ac;
+    } catch (e) { return null; }
+  };
+  const tone = (freq, at, len, type, vol) => {
+    const a = audio();
+    if (!a) return;
+    const t = a.currentTime + at;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(a.destination);
+    o.start(t); o.stop(t + len + 0.02);
+  };
+  const sfx = {
+    tick: () => tone(900 + Math.random() * 100, 0, 0.035, 'square', 0.05),
+    win: () => [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) =>
+      tone(f, 0.08 + i * 0.11, i > 3 ? 0.5 : 0.22, 'triangle', 0.18))
+  };
+  const applySound = () => {
+    const on = state.sound, label = on ? 'ปิดเสียง' : 'เปิดเสียง';
+    for (const id of ['soundBtn', 'soundBtn2']) {
+      const b = $(id);
+      b.innerHTML = `<i data-lucide="${on ? 'volume-2' : 'volume-x'}"></i>`;
+      b.setAttribute('aria-label', label);
+      b.setAttribute('aria-pressed', String(on));
+      b.title = label;
+    }
+    $('soundBtn').classList.toggle('off', !on);
+    icons();
+  };
+
+  /* ----- Wheel drawing ----- */
+  const cv = $('wheel');
+  const g = cv.getContext('2d');
+  const probe = document.createElement('canvas').getContext('2d');
+  const norm = c => { probe.fillStyle = '#000'; probe.fillStyle = c; return probe.fillStyle; };   // any CSS color → #rrggbb
+  const lum = hex => {
+    const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  };
+  const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  let colors = [], ink = {}, surface = '#ffffff', muted = '#64748b', border = '#e2e8f0';
+  const readColors = () => {
+    const cs = getComputedStyle(document.documentElement);
+    const v = n => norm(cs.getPropertyValue(n).trim());
+    // Segment fills cycle through the active palette
+    colors = ['--color-primary', '--color-primary-300', '--color-primary-700', '--color-accent', '--color-primary-200', '--color-primary-900'].map(v);
+    const dark = '#0f172a', light = '#ffffff';   // fixed inks: --color-text is light in dark mode
+    ink = Object.fromEntries(colors.map(c => [c, contrast(c, light) >= contrast(c, dark) ? light : dark]));
+    surface = v('--color-surface'); muted = v('--color-text-muted'); border = v('--color-border');
+  };
+  const fillFor = (i, n) => {
+    let k = i % colors.length;
+    if (n > 1 && i === n - 1 && k === 0) k = 2;   // last slice must not match the first (they touch)
+    return colors[k];
+  };
+
+  let size = 0;
+  const fit = () => {
+    const css = cv.getBoundingClientRect().width;
+    if (!css) return;
+    size = css;
+    cv.width = cv.height = Math.round(css * devicePixelRatio);
+    g.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    draw();
+  };
+
+  const draw = () => {
+    if (!size) return;
+    const list = items(), n = list.length;
+    const c = size / 2, r = c - 4;
+    g.clearRect(0, 0, size, size);
+    if (!n) {
+      g.beginPath(); g.arc(c, c, r, 0, TAU); g.fillStyle = surface; g.fill();
+      g.lineWidth = 2; g.strokeStyle = border; g.stroke();
+      g.fillStyle = muted; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `500 ${Math.max(14, size / 28)}px Anuphan, Manrope, sans-serif`;
+      g.fillText('เพิ่มรายการเพื่อเริ่ม', c, c + size * 0.17);
+      return;
+    }
+    const seg = TAU / n;
+    const fs = Math.max(10, Math.min(size / 22, seg * r * 0.55));   // label size limited by slice height
+    const showText = seg * r * 0.6 >= 9;                              // too many slices → no labels
+    for (let i = 0; i < n; i++) {
+      const a0 = rot + i * seg - Math.PI / 2;
+      const fill = fillFor(i, n);
+      g.beginPath(); g.moveTo(c, c); g.arc(c, c, r, a0, a0 + seg); g.closePath();
+      g.fillStyle = fill; g.fill();
+      if (n > 1) { g.lineWidth = 1.5; g.strokeStyle = surface; g.stroke(); }
+      if (!showText) continue;
+      g.save();
+      const mid = a0 + seg / 2;
+      const flip = Math.cos(mid) < -0.01;          // left half: turn the label so it never reads upside down
+      g.translate(c, c); g.rotate(flip ? mid + Math.PI : mid);
+      g.fillStyle = ink[fill]; g.textAlign = flip ? 'left' : 'right'; g.textBaseline = 'middle';
+      g.font = `600 ${fs}px Anuphan, Manrope, sans-serif`;
+      const max = r * 0.68;
+      let t = list[i];
+      if (g.measureText(t).width > max) { while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1); t += '…'; }
+      const edge = r - Math.max(12, size * 0.04);
+      g.fillText(t, flip ? -edge : edge, 0);
+      g.restore();
+    }
+    g.beginPath(); g.arc(c, c, r, 0, TAU); g.lineWidth = 4; g.strokeStyle = surface; g.stroke();
+  };
+
+  const indexAt = (angle, n) => {           // slice under the top pointer
+    const a = ((-angle % TAU) + TAU) % TAU;
+    return Math.min(n - 1, Math.floor(a / (TAU / n)));
+  };
+
+  /* ----- Render side panels ----- */
+  const render = () => {
+    const n = items().length;
+    $('itemCount').textContent = n.toLocaleString('th-TH') + ' ช่อง';
+    const last = state.results[state.results.length - 1];
+    $('lastName').textContent = last ? last.name : '—';
+    const rows = state.results.map((w, i) => ({ w, i })).reverse();
+    $('resultBody').innerHTML = rows.length ? rows.map(({ w, i }) => `<tr class="${w.fresh ? 'fresh' : ''}">
+        <td class="r">${i + 1}</td>
+        <td class="winner">${esc(w.name)}</td>
+        <td class="r muted">${esc(new Date(w.time).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }))}</td>
+      </tr>`).join('') : `<tr><td colspan="3" class="empty"><i data-lucide="history"></i>ยังไม่มีผล กดหมุนวงล้อเพื่อเริ่ม</td></tr>`;
+    state.results.forEach(w => delete w.fresh);
+    $('copyBtn').disabled = $('clearBtn').disabled = !state.results.length || spinning;
+    $('spinBtn').disabled = spinning;
+    $('items').disabled = $('shuffleBtn').disabled = $('importBtn').disabled = spinning;
+    $('shuffleBtn').disabled = spinning || n < 2;
+    icons();
+  };
+
+  /* ----- Spin ----- */
+  const spin = () => {
+    if (spinning) return;
+    if (pending) commitPending();
+    const list = items(), n = list.length;
+    if (!n) { $('items').focus(); return toast('กรุณาเพิ่มรายการบนวงล้อก่อน', true); }
+    if (n === 1) toast('มีรายการเดียว ผลจะเป็นรายการนี้เสมอ');
+
+    spinning = true;
+    const target = rand(n);
+    const seg = TAU / n;
+    const jitter = (rand(1000) / 1000 - 0.5) * seg * 0.7;         // land somewhere inside the slice, not dead center
+    const want = -((target + 0.5) * seg + jitter);                 // rotation that puts the slice under the pointer
+    const cur = ((rot % TAU) + TAU) % TAU;
+    const turns = reduced.matches ? 1 : 6 + rand(3);
+    const delta = turns * TAU + (((want - cur) % TAU) + TAU) % TAU;
+    const from = rot, dur = reduced.matches ? 900 : 5200 + rand(1200);
+    const t0 = performance.now();
+    let lastIdx = indexAt(rot, n);
+
+    const btn = $('spinBtn');
+    btn.classList.add('spinning');
+    btn.querySelector('span').textContent = 'กำลังหมุน…';
+    render();
+
+    const ease = t => 1 - Math.pow(1 - t, 4);
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur);
+      rot = from + delta * ease(t);
+      draw();
+      const idx = indexAt(rot, n);
+      if (idx !== lastIdx) { sfx.tick(); lastIdx = idx; }
+      if (t < 1) return requestAnimationFrame(step);
+      rot %= TAU;
+      finish(list[target], target);
+    };
+    requestAnimationFrame(step);
+  };
+
+  const finish = (name, index) => {
+    spinning = false;
+    sfx.win();
+    state.results.push({ name, time: Date.now(), fresh: true });
+    save();
+    pending = { name, index };
+    const btn = $('spinBtn');
+    btn.classList.remove('spinning');
+    btn.querySelector('span').textContent = 'หมุนวงล้อ';
+    render();
+    $('wheelLive').textContent = 'ผลการสุ่ม: ' + name;
+
+    $('winName').textContent = name;
+    const auto = state.removeWinner;
+    $('winNote').textContent = auto ? 'ผลนี้จะถูกเอาออกจากวงล้อ' : '';
+    $('winRemove').hidden = auto || items().length < 2;
+    $('winNext').hidden = (auto ? items().length - 1 : items().length) < 1;
+    $('winDlg').showModal();
+    ($('winNext').hidden ? $('winClose') : $('winNext')).focus();
+    confetti();
+  };
+
+  // Remove one line (the slice that won) from the list
+  const removeAt = index => {
+    const lines = state.items.split('\n');
+    let k = -1;
+    for (let i = 0; i < lines.length; i++) if (lines[i].trim() && ++k === index) { lines.splice(i, 1); break; }
+    state.items = lines.join('\n');
+    $('items').value = state.items;
+    save(); draw(); render();
+  };
+  const commitPending = (forceRemove) => {
+    if (!pending) return;
+    const p = pending;
+    pending = null;
+    if ((forceRemove || state.removeWinner) && items()[p.index] === p.name) removeAt(p.index);
+  };
+
+  /* ----- Confetti ----- */
+  const cf = $('confetti'), ctx = cf.getContext('2d');
+  let parts = [], raf = 0;
+  const confetti = () => {
+    if (reduced.matches) return;
+    const cs = getComputedStyle(document.documentElement);
+    const cols = ['--color-primary', '--color-accent', '--color-warning', '--color-success', '--color-info'].map(c => cs.getPropertyValue(c).trim());
+    cf.width = innerWidth * devicePixelRatio; cf.height = innerHeight * devicePixelRatio;
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    for (let i = 0; i < 160; i++) parts.push({
+      x: innerWidth / 2 + (Math.random() - 0.5) * 200, y: innerHeight * 0.35,
+      vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 4,
+      r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
+      w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, c: cols[i % cols.length], life: 0
+    });
+    if (!raf) raf = requestAnimationFrame(tick);
+  };
+  const tick = () => {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    parts = parts.filter(p => p.y < innerHeight + 40 && p.life < 360);
+    for (const p of parts) {
+      p.life++; p.vy += 0.32; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.cos(p.life / 6));
+      ctx.restore();
+    }
+    raf = parts.length ? requestAnimationFrame(tick) : (ctx.clearRect(0, 0, innerWidth, innerHeight), 0);
+  };
+
+  /* ----- Fullscreen ----- */
+  const machine = $('machine');
+  const setExpanded = on => {
+    machine.classList.toggle('expanded', on);
+    document.body.style.overflow = on ? 'hidden' : '';
+    [$('toast'), $('confetti')].forEach(el => (on ? machine : document.body).appendChild(el));
+    const label = on ? 'ออกจากโหมดเต็มหน้าจอ' : 'ขยายเต็มหน้าจอ';
+    $('fsBtn').innerHTML = `<i data-lucide="${on ? 'minimize' : 'maximize'}"></i>`;
+    $('fsBtn').setAttribute('aria-label', label);
+    $('fsBtn').title = label;
+    icons();
+    requestAnimationFrame(fit);
+  };
+  const toggleFs = async () => {
+    const on = !machine.classList.contains('expanded');
+    if (on) { try { await machine.requestFullscreen?.(); } catch (e) {} setExpanded(true); }
+    else { if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch (e) {} } setExpanded(false); }
+  };
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && machine.classList.contains('expanded')) setExpanded(false);
+  });
+
+  /* ----- Events ----- */
+  $('spinBtn').addEventListener('click', spin);
+  cv.addEventListener('click', spin);
+  cv.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); spin(); } });
+  $('winDlg').addEventListener('close', () => commitPending());
+  $('winClose').addEventListener('click', () => $('winDlg').close());
+  $('winRemove').addEventListener('click', () => { commitPending(true); $('winDlg').close(); toast('เอาออกจากวงล้อแล้ว'); });
+  $('winNext').addEventListener('click', () => { $('winDlg').close(); spin(); });
+
+  const toggleSound = () => { state.sound = !state.sound; save(); applySound(); if (state.sound) sfx.tick(); };
+  $('soundBtn').addEventListener('click', toggleSound);
+  $('soundBtn2').addEventListener('click', toggleSound);
+  $('fsBtn').addEventListener('click', toggleFs);
+
+  $('items').addEventListener('input', e => { pending = null; state.items = e.target.value; save(); draw(); render(); });
+  $('removeWinner').addEventListener('change', e => { state.removeWinner = e.target.checked; save(); });
+  $('shuffleBtn').addEventListener('click', () => {
+    const list = items();
+    for (let i = list.length - 1; i > 0; i--) { const j = rand(i + 1); [list[i], list[j]] = [list[j], list[i]]; }
+    pending = null;
+    state.items = list.join('\n');
+    $('items').value = state.items;
+    save(); draw(); render();
+    toast('สลับลำดับแล้ว');
+  });
+
+  $('copyBtn').addEventListener('click', async () => {
+    const text = ['ครั้งที่\tผลที่ได้\tเวลา', ...state.results.map((w, i) => `${i + 1}\t${w.name}\t${new Date(w.time).toLocaleString('th-TH')}`)].join('\n');
+    try { await navigator.clipboard.writeText(text); toast('คัดลอกผลแล้ว วางใน Excel ได้ทันที'); }
+    catch (err) { toast('คัดลอกไม่สำเร็จ', true); }
+  });
+  $('clearBtn').addEventListener('click', () => {
+    ask('ล้างประวัติการสุ่ม', `ผลทั้งหมด ${state.results.length} รายการจะถูกลบ (รายการบนวงล้อไม่เปลี่ยน)`, 'ล้างประวัติ', () => {
+      state.results = []; save(); render(); toast('ล้างประวัติแล้ว');
+    });
+  });
+
+  /* ----- Import names from today's registration session (js/store.js) ----- */
+  const showImportHint = async () => {
+    try {
+      if (!Store.hasAdminKey()) { $('importHint').textContent = 'ใส่รหัสผู้จัดที่หน้า "ลงทะเบียน Session" ก่อนนำเข้ารายชื่อ'; return; }
+      const s = await Store.getActiveSession();
+      const n = s ? (await Store.listRegistrations(s.id)).length : 0;
+      $('importHint').textContent = s
+        ? `Session: ${s.title} · ลงทะเบียนแล้ว ${n.toLocaleString('th-TH')} คน`
+        : 'ยังไม่มี Session — สร้างได้ที่หน้า "ลงทะเบียน Session" จากหน้าหลัก';
+    } catch (e) { $('importHint').textContent = e.message; }
+  };
+  $('importBtn').addEventListener('click', async () => {
+    if (spinning) return;
+    if (!Store.hasAdminKey()) return toast('ใส่รหัสผู้จัดที่หน้า "ลงทะเบียน Session" ก่อน', true);
+    let s, regs;
+    $('importBtn').disabled = true;
+    try { s = await Store.getActiveSession(); regs = s ? await Store.listRegistrations(s.id) : []; }
+    catch (e) { return toast(e.message, true); }
+    finally { $('importBtn').disabled = false; }
+    if (!s) return toast('ยังไม่มี Session ลงทะเบียน', true);
+    if (!regs.length) return toast('ยังไม่มีผู้ลงทะเบียนใน Session นี้', true);
+    ask('นำรายชื่อจากการลงทะเบียน', `แทนที่รายการบนวงล้อด้วยผู้ลงทะเบียน ${regs.length} คนจาก “${s.title}” ใช่หรือไม่?`, 'นำเข้า', () => {
+      pending = null;
+      state.items = regs.map(r => r.name).join('\n');
+      $('items').value = state.items;
+      save(); draw(); render();
+      toast(`นำเข้า ${regs.length} รายชื่อแล้ว`);
+    }, { danger: false, icon: 'download' });
+  });
+  Store.subscribe(showImportHint);
+
+  document.addEventListener('keydown', e => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector('dialog[open]')) return;
+    if (e.target.closest('input, textarea, select')) return;
+    if (e.key === 'Escape' && machine.classList.contains('expanded') && !document.fullscreenElement) { setExpanded(false); return; }
+    if (e.key === 'm' || e.key === 'M') { toggleSound(); return; }
+    if (e.key === 'f' || e.key === 'F') { toggleFs(); return; }
+    if (e.code !== 'Space' || e.target.closest('button')) return;
+    e.preventDefault();
+    spin();
+  });
+
+  // Redraw when the palette / dark mode changes or the wheel is resized
+  new MutationObserver(() => { readColors(); draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-palette'] });
+  new ResizeObserver(() => fit()).observe($('wheelBox'));
+
+  /* ----- Boot ----- */
+  const start = data => {
+    state = Object.assign({}, DEFAULTS, load() || {}, data && data.items !== undefined ? data : {});
+    $('items').value = state.items;
+    $('removeWinner').checked = state.removeWinner;
+    readColors();
+    applySound();
+    render();
+    fit();
+    document.fonts?.ready.then(draw);
+    showImportHint();
+  };
+  window.claude?.hot?.snapshot?.(() => state);
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

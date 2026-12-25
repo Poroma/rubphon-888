@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สอยดาว · รับพร@888</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2332175f'/%3E%3C/svg%3E">
+<meta name="claude:search" content="เกมสอยดาว กระดานดาวมีหมายเลข ผู้เล่นเลือกดาวแล้วเปิดดูว่าได้รางวัลอะไร ตั้งจำนวนดาวและรางวัลแต่ละอย่างได้ ดาวที่เหลือเป็นใบเปล่า สุ่มสอยให้ได้ ใส่ชื่อผู้สอย มีเสียง โหมดเต็มจอ ประวัติการสอย Star picking lucky game, Thai fair prize board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/base.css">
+<script>/* apply saved theme before paint (avoids a flash) */try{const p=JSON.parse(localStorage.getItem('rp-ui')||'{}');if(p.theme)document.documentElement.dataset.theme=p.theme;if(p.palette)document.documentElement.dataset.palette=p.palette}catch(e){}</script>
+<style>
+/* ===== Soi Dao-only styles (shared ones live in css/) ===== */
+.grid { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) {
+  .grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+  .side { position: sticky; top: 88px; }
+}
+.side { display: grid; gap: var(--space-6); }
+
+.machine { padding: 0; overflow: hidden; }
+.machine-top {
+  background: var(--color-primary); color: var(--color-on-primary);
+  padding: var(--space-5) var(--space-6);
+  display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;
+}
+.machine-top .now { flex: 1 1 200px; min-width: 0; }
+.machine-top .now span { font-size: var(--text-sm); opacity: .85; display: block; line-height: 1.5; }
+.machine-top .now strong { font-family: var(--font-heading); font-size: var(--text-2xl); font-weight: 700; line-height: 1.5; display: block; overflow-wrap: anywhere; }
+.machine-top .input {
+  flex: 0 1 220px; background: color-mix(in srgb, var(--color-on-primary) 14%, transparent); color: var(--color-on-primary);
+  border-color: color-mix(in srgb, var(--color-on-primary) 35%, transparent);
+}
+.machine-top .input::placeholder { color: color-mix(in srgb, var(--color-on-primary) 70%, transparent); }
+.machine-top .input:focus { border-color: var(--color-on-primary); box-shadow: 0 0 0 1px var(--color-on-primary); }
+.machine-top .tools { display: flex; gap: var(--space-2); }
+.machine-top .btn-on-primary:focus-visible { outline-color: var(--color-on-primary); }
+
+.machine-body { padding: var(--space-6); display: grid; gap: var(--space-6); }
+
+/* Night-sky board. TODO(design): star size and sky gradient are component-specific */
+.sky {
+  --star: 64px;
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--color-primary) 55%, var(--color-primary-900)), var(--color-primary-900));
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  display: grid; gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(var(--star), 1fr));
+  align-content: start;
+  max-height: 560px; overflow: auto;
+}
+.sky .empty-sky { grid-column: 1 / -1; color: #fff; opacity: .8; text-align: center; padding: var(--space-10) 0; }
+.star {
+  all: unset; position: relative; aspect-ratio: 1; display: grid; place-items: center; cursor: pointer;
+  border-radius: var(--radius-md);
+}
+.star:focus-visible { outline: var(--focus-ring-width) solid #fff; outline-offset: 2px; }
+.star .shape {
+  position: absolute; inset: 4%;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  background: linear-gradient(160deg, #fde68a, var(--color-gold) 60%, #d97706);
+  transition: transform var(--duration-fast) var(--ease-standard), filter var(--duration-fast) var(--ease-standard);
+}
+.star .no { position: relative; top: 6%; font-family: var(--font-mono); font-weight: 500; font-size: calc(var(--star) * .22); color: #422006; }
+.star:not(:disabled):hover .shape { transform: scale(1.1) rotate(-6deg); filter: drop-shadow(0 0 6px #fde68a); }
+.star:disabled { cursor: default; }
+.star.picked .shape { background: color-mix(in srgb, #fff 16%, transparent); }
+.star.picked .no { color: color-mix(in srgb, #fff 55%, transparent); }
+.star.won .shape { background: linear-gradient(160deg, #bbf7d0, var(--color-success)); }
+.star.won .no { color: #052e16; }
+.star.pluck .shape { animation: pluck 700ms var(--ease-standard) forwards; }
+@keyframes pluck {
+  0% { transform: none; }
+  30% { transform: translateY(-14%) rotate(-18deg) scale(1.25); filter: drop-shadow(0 0 10px #fde68a); }
+  100% { transform: translateY(70%) rotate(40deg) scale(.4); opacity: 0; }
+}
+
+.spin-area { display: grid; gap: var(--space-3); justify-items: center; text-align: center; }
+.spin-btn { min-width: 240px; height: 56px; font-size: var(--text-lg); border-radius: var(--radius-full); box-shadow: var(--shadow-md); }
+.spin-btn svg.lucide { width: 24px; height: 24px; }
+
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.stat { background: var(--color-surface-alt); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); }
+.stat b { display: block; font-family: var(--font-heading); font-size: var(--text-2xl); font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.stat span { font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.5; display: block; }
+
+.prizes { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; gap: var(--space-2); }
+.prizes li {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border); border-radius: var(--radius-md);
+}
+.prizes li.done .pname { text-decoration: line-through; color: var(--color-text-muted); }
+.prizes .pname { flex: 1; font-weight: 500; overflow-wrap: anywhere; line-height: 1.5; }
+.prizes li.blank { background: var(--color-surface-alt); border-style: dashed; }
+.row { display: flex; gap: var(--space-2); align-items: flex-end; flex-wrap: wrap; }
+.row .grow { flex: 1 1 160px; }
+.row .qty { flex: 0 0 96px; }
+.setup-sep { border: 0; border-top: 1px solid var(--color-border); margin: var(--space-5) 0; }
+
+.results { margin-top: var(--space-6); }
+td.winner { font-weight: 600; }
+td.prize-hit { color: var(--color-success); font-weight: 600; }
+tr.fresh { animation: fresh 1.6s var(--ease-standard); }
+@keyframes fresh { from { background: var(--color-primary-100); } to { background: transparent; } }
+
+.win-dlg .dlg-body { text-align: center; padding: var(--space-10) var(--space-6) var(--space-6); }
+.win-icon {
+  width: 64px; height: 64px; border-radius: var(--radius-full); margin: 0 auto var(--space-4);
+  display: grid; place-items: center; background: var(--color-primary-100); color: var(--color-primary);
+}
+.win-icon.miss { background: var(--color-surface-alt); color: var(--color-text-muted); }
+.win-icon svg.lucide { width: 32px; height: 32px; }
+.win-name { font-family: var(--font-heading); font-size: var(--text-4xl); font-weight: 700; line-height: 1.5; color: var(--color-primary); margin: var(--space-2) 0; overflow-wrap: anywhere; }
+.win-name.miss { color: var(--color-text-muted); font-size: var(--text-2xl); }
+.win-dlg .dlg-actions { justify-content: center; }
+
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 100; }
+
+.machine.expanded {
+  position: fixed; inset: 0; z-index: 50; width: 100%; height: 100%;
+  border: 0; border-radius: 0; box-shadow: none;
+  display: flex; flex-direction: column; background: var(--color-background);
+}
+.machine.expanded .machine-top { padding: var(--space-6) var(--space-10); }
+.machine.expanded .machine-body { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr) auto auto; padding: var(--space-6) var(--space-10); }
+/* TODO(design): presentation-size stars */
+.machine.expanded .sky { --star: clamp(64px, 9vh, 110px); max-height: none; min-height: 0; align-content: center; }
+.machine.expanded .spin-btn { height: 64px; min-width: 300px; font-size: var(--text-xl); }
+@media (max-width: 640px) {
+  .sky { --star: 44px; padding: var(--space-3); gap: var(--space-1); max-height: 420px; }
+  .machine-top .input { flex: 1 1 140px; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html" title="กลับหน้าเลือกโปรแกรม">
+      <div class="logo" aria-hidden="true"><i data-lucide="crown"></i></div>
+      <div>
+        <h1>สอยดาว</h1>
+        <small>รับพร@888 · เลือกดาว ลุ้นรางวัล</small>
+      </div>
+    </a>
+    <a class="btn btn-ghost" href="index.html"><i data-lucide="house"></i><span class="hide-sm">หน้าหลัก</span></a>
+    <button class="btn btn-ghost btn-icon" id="soundBtn" type="button" aria-pressed="true" aria-label="ปิดเสียง" title="ปิดเสียง"><i data-lucide="volume-2"></i></button>
+    <div data-shell-tools></div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="grid">
+
+      <!-- Board -->
+      <section class="card machine" id="machine" aria-labelledby="lastName">
+        <div class="machine-top">
+          <div class="now">
+            <span>ดาวล่าสุด</span>
+            <strong id="lastName">—</strong>
+          </div>
+          <label for="player" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">ชื่อผู้สอย</label>
+          <input class="input" id="player" maxlength="80" autocomplete="off" placeholder="ชื่อผู้สอย (ไม่บังคับ)">
+          <div class="tools">
+            <button class="btn btn-on-primary btn-icon" id="soundBtn2" type="button" aria-label="ปิดเสียง" title="ปิดเสียง"><i data-lucide="volume-2"></i></button>
+            <button class="btn btn-on-primary btn-icon" id="fsBtn" type="button" aria-label="ขยายเต็มหน้าจอ" title="ขยายเต็มหน้าจอ"><i data-lucide="maximize"></i></button>
+          </div>
+        </div>
+
+        <div class="machine-body">
+          <div class="sky" id="sky" role="group" aria-label="กระดานดาว"></div>
+
+          <div class="spin-area">
+            <button class="btn btn-primary btn-lg spin-btn" id="pickBtn" type="button">
+              <i data-lucide="sparkles"></i><span>สุ่มสอยให้</span>
+            </button>
+            <p class="helper">คลิกดาวที่ผู้เล่นเลือก หรือกด <kbd>Space</kbd> สุ่มให้ · <kbd>M</kbd> เสียง · <kbd>F</kbd> เต็มหน้าจอ</p>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><b id="stLeft">0</b><span>ดาวคงเหลือ</span></div>
+            <div class="stat"><b id="stPrize">0</b><span>รางวัลคงเหลือ</span></div>
+            <div class="stat"><b id="stDone">0</b><span>สอยแล้ว</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Setup -->
+      <div class="side">
+        <section class="card" aria-labelledby="hPrizes">
+          <div class="card-head">
+            <h2 id="hPrizes"><i data-lucide="gift"></i>รางวัลในกระดาน</h2>
+          </div>
+          <ul class="prizes" id="prizeList"></ul>
+          <form class="row" id="prizeForm" autocomplete="off">
+            <div class="grow">
+              <label class="lbl" for="prizeName">ชื่อรางวัล</label>
+              <input class="input" id="prizeName" maxlength="120" placeholder="เช่น ตุ๊กตาหมี">
+            </div>
+            <div class="qty">
+              <label class="lbl" for="prizeQty">จำนวนดาว</label>
+              <input class="input num" id="prizeQty" type="number" min="1" value="1" inputmode="numeric">
+            </div>
+            <button class="btn btn-secondary" type="submit"><i data-lucide="plus"></i>เพิ่ม</button>
+          </form>
+          <p class="helper">ดาวที่ไม่ได้ใส่รางวัลจะเป็นดาวเปล่า เพิ่ม/ลบรางวัลระหว่างเล่นได้</p>
+
+          <hr class="setup-sep">
+
+          <div class="row">
+            <div class="grow">
+              <label class="lbl" for="blankLabel">ข้อความดาวเปล่า</label>
+              <input class="input" id="blankLabel" maxlength="80" placeholder="ขอบคุณที่ร่วมสนุก">
+            </div>
+          </div>
+          <form class="row" id="boardForm" style="margin-top:var(--space-4)">
+            <div class="grow">
+              <label class="lbl" for="total">จำนวนดาวทั้งกระดาน</label>
+              <input class="input num" id="total" type="number" min="1" max="500" inputmode="numeric">
+            </div>
+            <button class="btn btn-secondary" type="submit"><i data-lucide="rotate-ccw"></i>เริ่มกระดานใหม่</button>
+          </form>
+          <p class="helper">เริ่มกระดานใหม่ = ดาวกลับมาครบ จำนวนรางวัลกลับมาเต็ม และล้างประวัติการสอย · เริ่ม Session ใหม่จะล้างรางวัลและกระดานให้เอง (ผลเดิมเก็บในหน้าย้อนหลัง)</p>
+        </section>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <section class="card results" aria-labelledby="hResults">
+      <div class="card-head">
+        <h2 id="hResults"><i data-lucide="history"></i>ประวัติการสอย</h2>
+        <button class="btn btn-secondary btn-sm" id="copyBtn" type="button"><i data-lucide="copy"></i>คัดลอกผล</button>
+      </div>
+      <p class="helper" id="syncHint" style="margin:calc(-1 * var(--space-2)) 0 var(--space-3)"></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th class="r">ลำดับ</th><th class="r">ดาว</th><th>ผู้สอย</th><th>ผล</th><th class="r">เวลา</th></tr></thead>
+          <tbody id="resultBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- Result dialog -->
+<dialog class="win-dlg" id="winDlg" aria-labelledby="winName">
+  <div class="dlg-body">
+    <div class="win-icon" id="winIcon"><i data-lucide="party-popper"></i></div>
+    <p class="muted" id="winStar">ดาวหมายเลข —</p>
+    <p class="win-name" id="winName">—</p>
+    <p class="muted" id="winWho"></p>
+  </div>
+  <div class="dlg-actions">
+    <button class="btn btn-primary" id="winClose" type="button"><i data-lucide="check"></i>ตกลง</button>
+  </div>
+</dialog>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/session-sync.js"></script>
+<script>
+{
+  const KEY = 'rp-soidao-v1';
+  const { $, esc, icons, toast, ask } = UI;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const DEFAULTS = {
+    total: 50,
+    blankLabel: '',
+    prizes: [],        // { id, name, qty }
+    picks: [],         // { no, prizeId|null, prize, player, time }  — one per plucked star
+    sound: true,
+    sessionId: null,   // Session ที่กระดานนี้เป็นของ (js/session-sync.js)
+    unsynced: false,
+    orphan: false
+  };
+  let state;
+  let busy = false;    // a star is being plucked
+
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+  const rand = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+  const fmt = n => Number(n).toLocaleString('th-TH');
+  const blankText = () => state.blankLabel.trim() || 'ขอบคุณที่ร่วมสนุก';
+
+  const pickedSet = () => new Set(state.picks.map(p => p.no));
+  const starsLeft = () => state.total - state.picks.length;
+  const wonOf = id => state.picks.filter(p => p.prizeId === id).length;
+  const leftOf = p => Math.max(0, p.qty - wonOf(p.id));
+  const prizesLeft = () => state.prizes.reduce((s, p) => s + leftOf(p), 0);
+
+  /* ----- Sound ----- */
+  let ac = null;
+  const audio = () => {
+    if (!state.sound) return null;
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+    catch (e) { return null; }
+  };
+  const tone = (freq, at, len, type, vol, slide) => {
+    const a = audio();
+    if (!a) return;
+    const t = a.currentTime + at;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + len);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(a.destination);
+    o.start(t); o.stop(t + len + 0.02);
+  };
+  const sfx = {
+    pluck: () => { tone(1400, 0, 0.12, 'triangle', 0.16, 500); tone(2100, 0.03, 0.1, 'sine', 0.06); },
+    win: () => [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) => tone(f, 0.05 + i * 0.11, i > 3 ? 0.5 : 0.22, 'triangle', 0.18)),
+    miss: () => { tone(392, 0, 0.18, 'triangle', 0.14); tone(311.13, 0.16, 0.3, 'triangle', 0.12); }
+  };
+  const applySound = () => {
+    const on = state.sound, label = on ? 'ปิดเสียง' : 'เปิดเสียง';
+    for (const id of ['soundBtn', 'soundBtn2']) {
+      const b = $(id);
+      b.innerHTML = `<i data-lucide="${on ? 'volume-2' : 'volume-x'}"></i>`;
+      b.setAttribute('aria-label', label); b.setAttribute('aria-pressed', String(on)); b.title = label;
+    }
+    $('soundBtn').classList.toggle('off', !on);
+    icons();
+  };
+
+  /* ----- Render ----- */
+  const renderSky = () => {
+    const done = new Map(state.picks.map(p => [p.no, p]));
+    let html = '';
+    for (let i = 1; i <= state.total; i++) {
+      const p = done.get(i);
+      const cls = p ? (p.prizeId ? 'picked won' : 'picked') : '';
+      const label = p ? `ดาว ${i}: ${p.prize}` : `ดาว ${i}`;
+      html += `<button class="star ${cls}" type="button" data-no="${i}" ${p ? 'disabled' : ''} aria-label="${esc(label)}" title="${esc(label)}"><span class="shape"></span><span class="no">${i}</span></button>`;
+    }
+    $('sky').innerHTML = html || '<p class="empty-sky">ตั้งจำนวนดาวแล้วกด "เริ่มกระดานใหม่"</p>';
+  };
+
+  const render = () => {
+    const left = starsLeft(), pl = prizesLeft();
+    $('stLeft').textContent = fmt(left);
+    $('stPrize').textContent = fmt(pl);
+    $('stDone').textContent = fmt(state.picks.length);
+    const last = state.picks[state.picks.length - 1];
+    $('lastName').textContent = last ? `#${last.no} · ${last.prize}` : '—';
+
+    const blanks = Math.max(0, left - pl);
+    $('prizeList').innerHTML = state.prizes.map(p => {
+      const l = leftOf(p);
+      return `<li class="${l ? '' : 'done'}">
+        <span class="pname">${esc(p.name)}</span>
+        <span class="badge num ${l ? '' : 'success'}">${l ? `เหลือ ${l}/${p.qty}` : 'หมดแล้ว'}</span>
+        <button class="btn btn-ghost btn-sm btn-icon danger" type="button" data-del="${esc(p.id)}" aria-label="ลบ ${esc(p.name)}" title="ลบรางวัล"><i data-lucide="trash-2"></i></button>
+      </li>`;
+    }).join('') + `<li class="blank"><span class="pname muted">ดาวเปล่า · ${esc(blankText())}</span><span class="badge num muted">เหลือ ${fmt(blanks)}</span></li>`;
+
+    const rows = state.picks.map((p, i) => ({ p, i })).reverse();
+    $('resultBody').innerHTML = rows.length ? rows.map(({ p, i }) => `<tr class="${p.fresh ? 'fresh' : ''}">
+        <td class="r">${i + 1}</td>
+        <td class="r num">${p.no}</td>
+        <td class="winner">${esc(p.player || '—')}</td>
+        <td class="${p.prizeId ? 'prize-hit' : 'muted'}">${esc(p.prize)}</td>
+        <td class="r muted">${esc(new Date(p.time).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }))}</td>
+      </tr>`).join('') : `<tr><td colspan="5" class="empty"><i data-lucide="star"></i>ยังไม่มีใครสอยดาว</td></tr>`;
+    state.picks.forEach(p => delete p.fresh);
+
+    $('copyBtn').disabled = !state.picks.length;
+    $('pickBtn').disabled = busy || !left;
+    icons();
+  };
+
+  /* ----- Pluck ----- */
+  // The prize is drawn from what is left at the moment of picking (every remaining star has the same odds),
+  // so the result cannot be known in advance from the saved board.
+  const drawPrize = () => {
+    const left = starsLeft();
+    let r = rand(left);
+    for (const p of state.prizes) { const l = leftOf(p); if (r < l) return p; r -= l; }
+    return null;   // blank star
+  };
+
+  const pluck = no => {
+    if (busy || pickedSet().has(no) || no < 1 || no > state.total) return;
+    busy = true;
+    const prize = drawPrize();
+    const player = $('player').value.trim();
+    const star = $('sky').querySelector(`[data-no="${no}"]`);
+    star?.scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'auto' : 'smooth' });
+    star?.classList.add('pluck');
+    sfx.pluck();
+    render();
+
+    setTimeout(() => {
+      state.picks.push({ no, prizeId: prize ? prize.id : null, prize: prize ? prize.name : blankText(), player, time: Date.now(), fresh: true });
+      changed();
+      busy = false;
+      $('player').value = '';
+      renderSky(); render();
+      reveal(no, prize, player);
+    }, reduced.matches ? 150 : 720);
+  };
+
+  const pluckRandom = () => {
+    if (busy) return;
+    const done = pickedSet();
+    const free = [];
+    for (let i = 1; i <= state.total; i++) if (!done.has(i)) free.push(i);
+    if (!free.length) return toast('สอยดาวครบทุกดวงแล้ว — เริ่มกระดานใหม่ได้ที่แผงด้านข้าง', true);
+    pluck(free[rand(free.length)]);
+  };
+
+  const reveal = (no, prize, player) => {
+    $('winStar').textContent = `ดาวหมายเลข ${no}`;
+    $('winName').textContent = prize ? prize.name : blankText();
+    $('winName').classList.toggle('miss', !prize);
+    $('winIcon').classList.toggle('miss', !prize);
+    $('winIcon').innerHTML = `<i data-lucide="${prize ? 'party-popper' : 'star'}"></i>`;
+    $('winWho').textContent = player ? (prize ? `ยินดีด้วย ${player}` : `${player} ลองใหม่นะ`) : '';
+    icons();
+    $('winDlg').showModal();
+    $('winClose').focus();
+    if (prize) { sfx.win(); confetti(); } else sfx.miss();
+  };
+
+  /* ----- Confetti ----- */
+  const cf = $('confetti'), ctx = cf.getContext('2d');
+  let parts = [], raf = 0;
+  const confetti = () => {
+    if (reduced.matches) return;
+    const cs = getComputedStyle(document.documentElement);
+    const cols = ['--color-primary', '--color-accent', '--color-warning', '--color-success', '--color-info'].map(c => cs.getPropertyValue(c).trim());
+    cf.width = innerWidth * devicePixelRatio; cf.height = innerHeight * devicePixelRatio;
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    for (let i = 0; i < 160; i++) parts.push({
+      x: innerWidth / 2 + (Math.random() - 0.5) * 200, y: innerHeight * 0.35,
+      vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 4,
+      r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
+      w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, c: cols[i % cols.length], life: 0
+    });
+    if (!raf) raf = requestAnimationFrame(tick);
+  };
+  const tick = () => {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    parts = parts.filter(p => p.y < innerHeight + 40 && p.life < 360);
+    for (const p of parts) {
+      p.life++; p.vy += 0.32; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.cos(p.life / 6));
+      ctx.restore();
+    }
+    raf = parts.length ? requestAnimationFrame(tick) : (ctx.clearRect(0, 0, innerWidth, innerHeight), 0);
+  };
+
+  /* ----- Fullscreen ----- */
+  const machine = $('machine');
+  const setExpanded = on => {
+    machine.classList.toggle('expanded', on);
+    document.body.style.overflow = on ? 'hidden' : '';
+    [$('toast'), $('confetti')].forEach(el => (on ? machine : document.body).appendChild(el));
+    const label = on ? 'ออกจากโหมดเต็มหน้าจอ' : 'ขยายเต็มหน้าจอ';
+    $('fsBtn').innerHTML = `<i data-lucide="${on ? 'minimize' : 'maximize'}"></i>`;
+    $('fsBtn').setAttribute('aria-label', label); $('fsBtn').title = label;
+    icons();
+  };
+  const toggleFs = async () => {
+    const on = !machine.classList.contains('expanded');
+    if (on) { try { await machine.requestFullscreen?.(); } catch (e) {} setExpanded(true); }
+    else { if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch (e) {} } setExpanded(false); }
+  };
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && machine.classList.contains('expanded')) setExpanded(false);
+  });
+
+  /* ----- Events ----- */
+  $('sky').addEventListener('click', e => { const s = e.target.closest('.star'); if (s && !s.disabled) pluck(Number(s.dataset.no)); });
+  $('pickBtn').addEventListener('click', pluckRandom);
+  $('winClose').addEventListener('click', () => $('winDlg').close());
+
+  const toggleSound = () => { state.sound = !state.sound; save(); applySound(); if (state.sound) sfx.pluck(); };
+  $('soundBtn').addEventListener('click', toggleSound);
+  $('soundBtn2').addEventListener('click', toggleSound);
+  $('fsBtn').addEventListener('click', toggleFs);
+
+  $('prizeForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('prizeName').value.trim();
+    const qty = Math.max(1, parseInt($('prizeQty').value, 10) || 1);
+    if (!name) { $('prizeName').focus(); return toast('กรุณาใส่ชื่อรางวัล', true); }
+    const room = starsLeft() - prizesLeft();
+    if (qty > room) return toast(room ? `ดาวเปล่าเหลือ ${fmt(room)} ดวง ใส่รางวัลได้ไม่เกินนี้ (หรือเพิ่มจำนวนดาวแล้วเริ่มกระดานใหม่)` : 'ไม่มีดาวเปล่าเหลือแล้ว — เพิ่มจำนวนดาวแล้วเริ่มกระดานใหม่', true);
+    state.prizes.push({ id: 'p' + Date.now().toString(36), name, qty });
+    $('prizeName').value = ''; $('prizeQty').value = 1;
+    changed(); render();
+    toast('เพิ่มรางวัลแล้ว');
+  });
+
+  $('prizeList').addEventListener('click', e => {
+    const del = e.target.closest('[data-del]');
+    if (!del || busy) return;
+    const p = state.prizes.find(x => x.id === del.dataset.del);
+    ask('ลบรางวัล', `ลบ “${p.name}” ออกจากกระดาน? ดาวที่เหลือของรางวัลนี้ ${leftOf(p)} ดวงจะกลายเป็นดาวเปล่า ประวัติที่สอยไปแล้วยังอยู่`, 'ลบรางวัล', () => {
+      state.prizes = state.prizes.filter(x => x.id !== p.id);
+      changed(); render();
+      toast('ลบรางวัลแล้ว');
+    });
+  });
+
+  $('blankLabel').addEventListener('input', e => { state.blankLabel = e.target.value; save(); render(); });
+  $('blankLabel').addEventListener('change', () => changed());
+
+  $('boardForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const total = Math.min(500, Math.max(1, parseInt($('total').value, 10) || 0));
+    const need = state.prizes.reduce((s, p) => s + p.qty, 0);
+    if (total < need) { $('total').focus(); return toast(`รางวัลรวม ${fmt(need)} ดวง จำนวนดาวต้องไม่น้อยกว่านี้`, true); }
+    const go = () => {
+      state.total = total;
+      state.picks = [];
+      $('total').value = total;
+      changed(); renderSky(); render();
+      toast(`เริ่มกระดานใหม่ ${fmt(total)} ดวง`);
+    };
+    if (!state.picks.length) return go();
+    ask('เริ่มกระดานใหม่', `ดาว ${fmt(total)} ดวงจะกลับมาครบ รางวัลกลับมาเต็ม และประวัติการสอย ${fmt(state.picks.length)} รายการจะถูกลบ`, 'เริ่มใหม่', go);
+  });
+
+  $('copyBtn').addEventListener('click', async () => {
+    const text = ['ลำดับ\tดาว\tผู้สอย\tผล\tเวลา', ...state.picks.map((p, i) =>
+      `${i + 1}\t${p.no}\t${p.player || ''}\t${p.prize}\t${new Date(p.time).toLocaleString('th-TH')}`)].join('\n');
+    try { await navigator.clipboard.writeText(text); toast('คัดลอกผลแล้ว วางใน Excel ได้ทันที'); }
+    catch (err) { toast('คัดลอกไม่สำเร็จ', true); }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector('dialog[open]')) return;
+    if (e.target.closest('input, textarea, select')) return;
+    if (e.key === 'Escape' && machine.classList.contains('expanded') && !document.fullscreenElement) { setExpanded(false); return; }
+    if (e.key === 'm' || e.key === 'M') { toggleSound(); return; }
+    if (e.key === 'f' || e.key === 'F') { toggleFs(); return; }
+    if (e.code !== 'Space' || e.target.closest('button')) return;
+    e.preventDefault();
+    pluckRandom();
+  });
+
+  /* ----- Session history (js/session-sync.js) -----
+     ทุกครั้งที่สอย/แก้รางวัล บันทึกลงประวัติของ Session · เริ่ม Session ใหม่ = บันทึกผลเดิมให้เสร็จ แล้วล้างรางวัลและกระดาน
+     สลับกลับไป Session เก่า = โหลดกระดาน รางวัล และผลการสอยของ Session นั้นกลับมา */
+  const sync = SessionSync({
+    state: () => state,
+    save,
+    what: 'ผลสอยดาว',
+    hintEl: $('syncHint'),
+    isBusy: () => busy,
+    hasData: () => !!(state.picks.length || state.prizes.length),
+    payload: () => ({
+      // config restores the board exactly; picks are stored compactly as [star, prizeId]
+      config: { total: state.total, blankLabel: state.blankLabel, prizes: state.prizes.map(({ id, name, qty }) => ({ id, name, qty })),
+                picks: state.picks.map(p => [p.no, p.prizeId]) },
+      plays: state.picks.map(p => ({ ref: String(p.no), player: p.player || '', result: p.prize, prize: !!p.prizeId, time: p.time }))
+    }),
+    push: (sid, data) => Store.saveGame(sid, 'soidao', data),
+    pull: sid => Store.getGame(sid, 'soidao'),
+    reset: saved => {
+      const cfg = (saved && saved.config) || {};
+      const plays = (saved && saved.plays) || [];
+      state.prizes = Array.isArray(cfg.prizes) ? cfg.prizes : [];
+      if (cfg.total) state.total = Math.min(500, Math.max(1, Number(cfg.total) || state.total));
+      if (typeof cfg.blankLabel === 'string') state.blankLabel = cfg.blankLabel;
+      state.picks = (Array.isArray(cfg.picks) ? cfg.picks : []).map(([no, prizeId], i) => ({
+        no: Number(no), prizeId: prizeId || null,
+        prize: (plays[i] && plays[i].result) || (state.prizes.find(p => p.id === prizeId) || {}).name || blankText(),
+        player: (plays[i] && plays[i].player) || '', time: (plays[i] && plays[i].time) || Date.now()
+      })).filter(p => p.no >= 1 && p.no <= state.total);
+      if ($('winDlg').open) $('winDlg').close();
+      $('total').value = state.total;
+      $('blankLabel').value = state.blankLabel;
+      renderSky(); render();
+      return state.picks.length;
+    }
+  });
+  const changed = () => sync.changed();
+  Store.subscribe(() => sync.tick());
+
+  /* ----- Boot ----- */
+  const start = data => {
+    state = Object.assign({}, DEFAULTS, load() || {}, data && data.picks !== undefined ? data : {});
+    $('total').value = state.total;
+    $('blankLabel').value = state.blankLabel;
+    applySound();
+    renderSky();
+    render();
+    sync.show();
+    sync.tick();
+  };
+  window.claude?.hot?.snapshot?.(() => state);
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

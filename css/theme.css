@@ -1,0 +1,223 @@
+/* =====================================================================
+   Theme tokens — single source of truth from DESIGN.md (Section 1–9)
+   + color palettes (data-palette) and dark mode (data-theme="dark").
+   Shared by every page. Do not hardcode colors in pages; use these vars.
+   ===================================================================== */
+/* ===== Design tokens — from DESIGN.md (Section 1–9) ===== */
+:root {
+  color-scheme: light;
+  --color-primary: #7c3aed;
+  --color-primary-hover: #7034d5;
+  --color-on-primary: #ffffff;
+  --color-secondary: #6b7280;
+  --color-accent: #ec4899;
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+  --color-info: #0284c7;
+  --color-background: #faf9ff;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f3f0fd;
+  --color-border: #e6e1f5;
+  --color-text: #1a1625;
+  --color-text-muted: #6b6580;
+  --color-primary-50: #f8f5fe;
+  --color-primary-100: #f2ebfd;
+  --color-primary-200: #decefb;
+  --color-primary-300: #cbb0f8;
+  --color-primary-700: #5729a6;
+  --color-primary-900: #32175f;
+  /* TODO(design): gold for the crown logo — not in DESIGN.md, derived from Warning (dark) #f59e0b */
+  --color-gold: #f59e0b;
+
+  --font-heading: "Manrope", "Anuphan", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-body: "Manrope", "Anuphan", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  --text-xs: 0.6375rem;
+  --text-sm: 0.8rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: 1.9563rem;
+  --text-3xl: 2.4438rem;
+  --text-4xl: 3.05rem;
+
+  --space-0_5: 2px; --space-1: 4px; --space-1_5: 6px; --space-2: 8px; --space-3: 12px;
+  --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --space-12: 48px; --space-16: 64px;
+
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px; --radius-xl: 20px; --radius-full: 9999px;
+
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.10);
+  --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.10), 0 2px 4px -2px rgba(0,0,0,0.10);
+  --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.10), 0 4px 6px -4px rgba(0,0,0,0.10);
+  --shadow-xl: 0 20px 25px -5px rgba(0,0,0,0.10), 0 8px 10px -6px rgba(0,0,0,0.10);
+
+  --control-sm: 32px; --control-md: 40px; --control-lg: 48px;
+  --focus-ring-width: 2px; --focus-ring-offset: 2px;
+  --icon-size: 20px;
+  --lh-body: 1.6;
+  --lh-heading: 1.5; /* DESIGN.md: heading 1.25, but Thai text must never go below 1.5 */
+  --duration-fast: 120ms; --duration-base: 200ms; --duration-slow: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-primary: #8b5cf6;
+  --color-primary-hover: #976cf7;
+  --color-on-primary: #ffffff;
+  --color-secondary: #94a3b8;
+  --color-accent: #f472b6;
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-info: #38bdf8;
+  --color-background: #0e0b16;
+  --color-surface: #16121f;
+  --color-surface-alt: #221c30;
+  --color-border: #352d48;
+  --color-text: #f4f1fb;
+  --color-text-muted: #a49cba;
+  /* TODO(design): dark tint values for primary scale derived by mixing primary into surface */
+  --color-primary-50: #1c1630;
+  --color-primary-100: #251b40;
+  --color-primary-200: #3b2a66;
+  --color-primary-300: #5a3fa0;
+  --color-primary-700: #c4b0fb;
+  --color-primary-900: #1f0f3b;
+}
+
+/* ===== Palette: Blue (light values from the provided palette) ===== */
+:root[data-palette="blue"] {
+  --color-primary: #2563eb;
+  --color-primary-hover: #2158d4;   /* derived: primary darkened ~9% */
+  --color-on-primary: #ffffff;
+  --color-secondary: #475569;
+  --color-accent: #f59e0b;
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+  --color-info: #0284c7;
+  --color-background: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f1f5f9;
+  --color-border: #e2e8f0;
+  --color-text: #0f172a;
+  --color-text-muted: #64748b;
+  /* TODO(design): primary scale derived from #2563eb */
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-200: #bfdbfe;
+  --color-primary-300: #93c5fd;
+  --color-primary-700: #1d4ed8;
+  --color-primary-900: #1e3a8a;
+}
+/* TODO(design): dark values for the Blue palette were not provided — derived from the same slate/blue family */
+:root[data-palette="blue"][data-theme="dark"] {
+  --color-primary: #3076f0;
+  --color-primary-hover: #4a87f2;
+  --color-on-primary: #ffffff;
+  --color-secondary: #94a3b8;
+  --color-accent: #fbbf24;
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-info: #38bdf8;
+  --color-background: #0b1120;
+  --color-surface: #0f172a;
+  --color-surface-alt: #1e293b;
+  --color-border: #334155;
+  --color-text: #f1f5f9;
+  --color-text-muted: #94a3b8;
+  --color-primary-50: #0f1d3a;
+  --color-primary-100: #142650;
+  --color-primary-200: #1e3a7a;
+  --color-primary-300: #2c55b0;
+  --color-primary-700: #bfdbfe;
+  --color-primary-900: #0f1d3a;
+}
+
+/* TODO(design): the palettes below are not in DESIGN.md — added on request, same token structure.
+   Primary colors were chosen so white On Primary text keeps ≥ 4.5:1 where possible (Graphite dark uses dark On Primary). */
+
+/* ===== Palette: Emerald ===== */
+:root[data-palette="emerald"] {
+  --color-primary: #047857; --color-primary-hover: #03694c; --color-on-primary: #ffffff;
+  --color-secondary: #57534e; --color-accent: #f59e0b;
+  --color-success: #16a34a; --color-warning: #d97706; --color-danger: #dc2626; --color-info: #0284c7;
+  --color-background: #f7faf8; --color-surface: #ffffff; --color-surface-alt: #ecf5f0; --color-border: #d9e8df;
+  --color-text: #0f1f17; --color-text-muted: #5b6b62;
+  --color-primary-50: #ecfdf5; --color-primary-100: #d1fae5; --color-primary-200: #a7f3d0; --color-primary-300: #6ee7b7;
+  --color-primary-700: #065f46; --color-primary-900: #064e3b;
+}
+:root[data-palette="emerald"][data-theme="dark"] {
+  --color-primary: #0b8a63; --color-primary-hover: #10a374; --color-on-primary: #ffffff;
+  --color-secondary: #a8a29e; --color-accent: #fbbf24;
+  --color-success: #22c55e; --color-warning: #f59e0b; --color-danger: #ef4444; --color-info: #38bdf8;
+  --color-background: #07130e; --color-surface: #0d1c16; --color-surface-alt: #15291f; --color-border: #24402f;
+  --color-text: #eef7f2; --color-text-muted: #9ab3a6;
+  --color-primary-50: #0b2219; --color-primary-100: #0f2e21; --color-primary-200: #155239; --color-primary-300: #1f7a55;
+  --color-primary-700: #a7f3d0; --color-primary-900: #062018;
+}
+
+/* ===== Palette: Rose ===== */
+:root[data-palette="rose"] {
+  --color-primary: #e11d48; --color-primary-hover: #cc1a41; --color-on-primary: #ffffff;
+  --color-secondary: #6b5b60; --color-accent: #7c3aed;
+  --color-success: #16a34a; --color-warning: #d97706; --color-danger: #b91c1c; --color-info: #0284c7;
+  --color-background: #fff8f9; --color-surface: #ffffff; --color-surface-alt: #fdf0f2; --color-border: #f5dde2;
+  --color-text: #1f1216; --color-text-muted: #6f5a60;
+  --color-primary-50: #fff1f2; --color-primary-100: #ffe4e6; --color-primary-200: #fecdd3; --color-primary-300: #fda4af;
+  --color-primary-700: #be123c; --color-primary-900: #881337;
+}
+:root[data-palette="rose"][data-theme="dark"] {
+  --color-primary: #e11d48; --color-primary-hover: #e83a60; --color-on-primary: #ffffff;
+  --color-secondary: #b59aa2; --color-accent: #a78bfa;
+  --color-success: #22c55e; --color-warning: #f59e0b; --color-danger: #f87171; --color-info: #38bdf8;
+  --color-background: #140b0e; --color-surface: #1d1115; --color-surface-alt: #2a1a1f; --color-border: #452a31;
+  --color-text: #fbf1f3; --color-text-muted: #b59aa2;
+  --color-primary-50: #2a0f17; --color-primary-100: #3a1320; --color-primary-200: #5e1a30; --color-primary-300: #8f2244;
+  --color-primary-700: #fecdd3; --color-primary-900: #2a0f17;
+}
+
+/* ===== Palette: Lucky Gold ===== */
+:root[data-palette="gold"] {
+  --color-primary: #b45309; --color-primary-hover: #a14a08; --color-on-primary: #ffffff;
+  --color-secondary: #78716c; --color-accent: #dc2626;
+  --color-success: #16a34a; --color-warning: #ca8a04; --color-danger: #dc2626; --color-info: #0284c7;
+  --color-background: #fffcf5; --color-surface: #ffffff; --color-surface-alt: #fdf6e7; --color-border: #f1e4c6;
+  --color-text: #1f1607; --color-text-muted: #6e5f45;
+  --color-primary-50: #fffbeb; --color-primary-100: #fef3c7; --color-primary-200: #fde68a; --color-primary-300: #fcd34d;
+  --color-primary-700: #92400e; --color-primary-900: #78350f;
+}
+:root[data-palette="gold"][data-theme="dark"] {
+  --color-primary: #b45309; --color-primary-hover: #c96a12; --color-on-primary: #ffffff;
+  --color-secondary: #a8a29e; --color-accent: #f87171;
+  --color-success: #22c55e; --color-warning: #eab308; --color-danger: #ef4444; --color-info: #38bdf8;
+  --color-background: #120d05; --color-surface: #1b1409; --color-surface-alt: #2a2010; --color-border: #46361c;
+  --color-text: #fbf6ea; --color-text-muted: #bba985;
+  --color-primary-50: #2a1c06; --color-primary-100: #3a2709; --color-primary-200: #5c3d0d; --color-primary-300: #8a5a12;
+  --color-primary-700: #fde68a; --color-primary-900: #2a1c06;
+}
+
+/* ===== Palette: Graphite ===== */
+:root[data-palette="graphite"] {
+  --color-primary: #27272a; --color-primary-hover: #3f3f46; --color-on-primary: #ffffff;
+  --color-secondary: #71717a; --color-accent: #d97706;
+  --color-success: #16a34a; --color-warning: #d97706; --color-danger: #dc2626; --color-info: #0284c7;
+  --color-background: #fafafa; --color-surface: #ffffff; --color-surface-alt: #f4f4f5; --color-border: #e4e4e7;
+  --color-text: #18181b; --color-text-muted: #63636b;
+  --color-primary-50: #f4f4f5; --color-primary-100: #e4e4e7; --color-primary-200: #d4d4d8; --color-primary-300: #a1a1aa;
+  --color-primary-700: #18181b; --color-primary-900: #18181b;
+}
+:root[data-palette="graphite"][data-theme="dark"] {
+  --color-primary: #e4e4e7; --color-primary-hover: #d4d4d8; --color-on-primary: #18181b;
+  --color-secondary: #a1a1aa; --color-accent: #f59e0b;
+  --color-success: #22c55e; --color-warning: #f59e0b; --color-danger: #ef4444; --color-info: #38bdf8;
+  --color-background: #09090b; --color-surface: #121214; --color-surface-alt: #1c1c1f; --color-border: #2e2e33;
+  --color-text: #f4f4f5; --color-text-muted: #a1a1aa;
+  --color-primary-50: #1f1f23; --color-primary-100: #27272a; --color-primary-200: #3f3f46; --color-primary-300: #52525b;
+  --color-primary-700: #f4f4f5; --color-primary-900: #27272a;
+}

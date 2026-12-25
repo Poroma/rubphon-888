@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>จับรางวัล · รับพร@888</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2332175f'/%3E%3Cg transform='translate(4 3.5)' fill='%23f59e0b' stroke='%23fcd34d' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z'/%3E%3Cpath d='M5 21h14' fill='none'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="claude:search" content="หน้าจับฉลากรางวัลแบบเครื่องสล็อต ใส่รายชื่อผู้เข้าร่วมและรายการรางวัล แล้วกดหมุนเพื่อสุ่มผู้โชคดีทีละคน วงล้อรายชื่อหมุนแล้วหยุดที่ผู้ชนะ มีเสียงขณะหมุน เลือกธีมสีได้ 6 แบบ (ม่วง น้ำเงิน เขียว ชมพู ทอง ดำ) ปุ่มเปิดปิดเสียง และโหมดเต็มหน้าจอสำหรับฉายบนจอใหญ่ พร้อมตารางผลการจับฉลาก โทนสีม่วงสะอาดตา รองรับโหมดมืด Lucky draw, raffle, prize spinner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/base.css">
+<script>/* apply saved theme before paint (avoids a flash) */try{const p=JSON.parse(localStorage.getItem('rp-ui')||'{}');if(p.theme)document.documentElement.dataset.theme=p.theme;if(p.palette)document.documentElement.dataset.palette=p.palette}catch(e){}</script>
+<style>
+/* ===== Raffle-only styles (shared ones live in css/) ===== */
+:root { /* Reel item height. TODO(design): component-specific size, derived from --space-24 (96px) */ --reel-item: 96px; }
+
+.grid { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) {
+  .grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+  .side { position: sticky; top: 88px; }
+}
+.side { display: grid; gap: var(--space-6); }
+
+/* ===== Machine ===== */
+.machine { padding: 0; overflow: hidden; }
+.machine-top {
+  background: var(--color-primary); color: var(--color-on-primary);
+  padding: var(--space-5) var(--space-6);
+  display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;
+}
+.machine-top .prize-now { flex: 1 1 220px; }
+.machine-top .prize-now span { font-size: var(--text-sm); opacity: .85; display: block; line-height: 1.5; }
+.machine-top .prize-now strong { font-family: var(--font-heading); font-size: var(--text-2xl); font-weight: 700; line-height: 1.5; display: block; overflow-wrap: anywhere; }
+.machine-top select.input {
+  flex: 0 1 240px; background: color-mix(in srgb, var(--color-on-primary) 14%, transparent); color: var(--color-on-primary);
+  border-color: color-mix(in srgb, var(--color-on-primary) 35%, transparent);
+}
+.machine-top select.input:focus { border-color: var(--color-on-primary); box-shadow: 0 0 0 1px var(--color-on-primary); }
+.machine-top select.input option { color: var(--color-text); background: var(--color-surface); }
+
+.machine-body { padding: var(--space-8) var(--space-6); display: grid; gap: var(--space-6); justify-items: center; }
+.reel-frame {
+  width: 100%; max-width: 640px;
+  padding: var(--space-3);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+}
+.reel {
+  position: relative; height: calc(var(--reel-item) * 3); overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+.reel::before, .reel::after {
+  content: ""; position: absolute; left: 0; right: 0; height: var(--reel-item); z-index: 2; pointer-events: none;
+}
+.reel::before { top: 0; background: linear-gradient(var(--color-surface), transparent); }
+.reel::after { bottom: 0; background: linear-gradient(transparent, var(--color-surface)); }
+.reel-line {
+  position: absolute; left: var(--space-2); right: var(--space-2); top: var(--reel-item); height: var(--reel-item);
+  border: 2px solid var(--color-primary); border-radius: var(--radius-md);
+  background: var(--color-primary-50); z-index: 0;
+}
+.reel-line::before, .reel-line::after {
+  content: ""; position: absolute; top: 50%; width: 0; height: 0; transform: translateY(-50%);
+  border: 10px solid transparent;
+}
+.reel-line::before { left: -2px; border-left-color: var(--color-primary); }
+.reel-line::after { right: -2px; border-right-color: var(--color-primary); }
+.strip { position: relative; z-index: 1; will-change: transform; }
+.strip div {
+  height: var(--reel-item); display: flex; align-items: center; justify-content: center;
+  padding: 0 var(--space-10);
+  font-family: var(--font-heading); font-weight: 700; font-size: var(--text-2xl); line-height: 1.5;
+  text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--color-text-muted);
+}
+.strip div.hit { color: var(--color-primary); font-size: var(--text-3xl); }
+.reel.idle .strip div.mid { color: var(--color-text); }
+@media (max-width: 640px) {
+  :root { --reel-item: 80px; }
+  .strip div { font-size: var(--text-xl); padding: 0 var(--space-8); }
+  .strip div.hit { font-size: var(--text-2xl); }
+}
+
+.spin-area { display: grid; gap: var(--space-3); justify-items: center; text-align: center; }
+.spin-btn { min-width: 240px; height: 56px; font-size: var(--text-lg); border-radius: var(--radius-full); box-shadow: var(--shadow-md); }
+.spin-btn svg.lucide { width: 24px; height: 24px; }
+.spin-btn.spinning svg.lucide { animation: rot 0.8s linear infinite; }
+
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; max-width: 640px; gap: var(--space-3); }
+.stat { background: var(--color-surface-alt); border-radius: var(--radius-lg); padding: var(--space-3) var(--space-4); }
+.stat b { display: block; font-family: var(--font-heading); font-size: var(--text-2xl); font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.stat span { font-size: var(--text-sm); color: var(--color-text-muted); line-height: 1.5; display: block; }
+
+/* ===== Prize list ===== */
+.prizes { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; gap: var(--space-2); }
+.prizes li {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+}
+.prizes li:hover { background: var(--color-surface-alt); }
+.prizes li.active { border-color: var(--color-primary); background: var(--color-primary-50); }
+.prizes li.done .pname { text-decoration: line-through; color: var(--color-text-muted); }
+.prizes .pname { flex: 1; font-weight: 500; overflow-wrap: anywhere; line-height: 1.5; }
+.prizes .pick { all: unset; flex: 1; display: flex; align-items: center; gap: var(--space-3); cursor: pointer; min-height: var(--control-sm); border-radius: var(--radius-sm); }
+.prizes .pick:focus-visible { outline: var(--focus-ring-width) solid var(--color-primary); outline-offset: var(--focus-ring-offset); }
+
+.results { margin-top: var(--space-6); }
+
+td.winner { font-weight: 600; }
+tr.fresh { animation: fresh 1.6s var(--ease-standard); }
+@keyframes fresh { from { background: var(--color-primary-100); } to { background: transparent; } }
+
+.win-dlg .dlg-body { text-align: center; padding: var(--space-10) var(--space-6) var(--space-6); }
+.win-icon {
+  width: 64px; height: 64px; border-radius: var(--radius-full); margin: 0 auto var(--space-4);
+  display: grid; place-items: center;
+  background: var(--color-primary-100); color: var(--color-primary);
+}
+.win-icon svg.lucide { width: 32px; height: 32px; }
+.win-name { font-family: var(--font-heading); font-size: var(--text-4xl); font-weight: 700; line-height: 1.5; color: var(--color-primary); margin: var(--space-2) 0; overflow-wrap: anywhere; }
+.win-prize { font-size: var(--text-lg); font-weight: 600; }
+.win-dlg .dlg-actions { justify-content: center; }
+
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 100; }
+
+.machine-top .tools { display: flex; gap: var(--space-2); }
+
+.machine-top .btn-on-primary:focus-visible { outline-color: var(--color-on-primary); }
+
+.machine.expanded {
+  position: fixed; inset: 0; z-index: 50;
+  width: 100%; height: 100%;
+  border: 0; border-radius: 0; box-shadow: none;
+  display: flex; flex-direction: column;
+  background: var(--color-background);
+  /* TODO(design): enlarged reel size for presentation screens, derived from --reel-item */
+  --reel-item: clamp(80px, 17vh, 170px);
+}
+.machine.expanded .machine-top { padding: var(--space-6) var(--space-10); }
+.machine.expanded .machine-top .prize-now strong { font-size: var(--text-3xl); }
+.machine.expanded .machine-body { flex: 1; align-content: center; padding: var(--space-8) var(--space-10); }
+.machine.expanded .reel-frame, .machine.expanded .stats { max-width: 1100px; }
+.machine.expanded .strip div { font-size: clamp(var(--text-2xl), 5vh, var(--text-4xl)); }
+.machine.expanded .strip div.hit { font-size: clamp(var(--text-3xl), 7vh, 4.5rem); } /* TODO(design): beyond --text-4xl for big screens */
+.machine.expanded .spin-btn { height: 64px; min-width: 300px; font-size: var(--text-xl); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html" title="กลับหน้าเลือกโปรแกรม">
+      <div class="logo" aria-hidden="true"><i data-lucide="crown"></i></div>
+      <div>
+        <h1>จับฉลากรางวัล</h1>
+        <small>รับพร@888 · หมุนสุ่มผู้โชคดีทีละรางวัล</small>
+      </div>
+    </a>
+    <a class="btn btn-ghost" href="index.html"><i data-lucide="house"></i><span class="hide-sm">หน้าหลัก</span></a>
+    <button class="btn btn-ghost btn-icon" id="soundBtn" type="button" aria-pressed="true" aria-label="ปิดเสียง" title="ปิดเสียง"><i data-lucide="volume-2"></i></button>
+    <div data-shell-tools></div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="grid">
+
+      <!-- Machine -->
+      <section class="card machine" id="machine" aria-labelledby="prizeNowName">
+        <div class="machine-top">
+          <div class="prize-now">
+            <span>กำลังจับรางวัล</span>
+            <strong id="prizeNowName">—</strong>
+          </div>
+          <label class="sr" for="prizeSelect" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">เลือกรางวัล</label>
+          <select class="input" id="prizeSelect"></select>
+          <div class="tools">
+            <button class="btn btn-on-primary btn-icon" id="soundBtn2" type="button" aria-label="ปิดเสียง" title="ปิดเสียง"><i data-lucide="volume-2"></i></button>
+            <button class="btn btn-on-primary btn-icon" id="fsBtn" type="button" aria-label="ขยายเต็มหน้าจอ" title="ขยายเต็มหน้าจอ"><i data-lucide="maximize"></i></button>
+          </div>
+        </div>
+
+        <div class="machine-body">
+          <div class="reel-frame">
+            <div class="reel idle" id="reel" aria-live="polite">
+              <div class="reel-line" aria-hidden="true"></div>
+              <div class="strip" id="strip"></div>
+            </div>
+          </div>
+
+          <div class="spin-area">
+            <button class="btn btn-primary btn-lg spin-btn" id="spinBtn" type="button">
+              <i data-lucide="refresh-cw"></i><span>หมุนจับฉลาก</span>
+            </button>
+            <p class="helper">กด <kbd>Space</kbd> หมุน · <kbd>M</kbd> เปิด/ปิดเสียง · <kbd>F</kbd> เต็มหน้าจอ</p>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><b id="stPool">0</b><span>ผู้มีสิทธิ์ลุ้น</span></div>
+            <div class="stat"><b id="stLeft">0</b><span>รางวัลคงเหลือ</span></div>
+            <div class="stat"><b id="stWon">0</b><span>ผู้โชคดีแล้ว</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Side -->
+      <div class="side">
+        <section class="card" aria-labelledby="hPeople">
+          <div class="card-head">
+            <h2 id="hPeople"><i data-lucide="users"></i>ผู้เข้าร่วม</h2>
+            <span class="badge num" id="nameCount">0 คน</span>
+          </div>
+          <label class="lbl" for="names">รายชื่อ (บรรทัดละ 1 ชื่อ)</label>
+          <textarea class="input" id="names" placeholder="พิมพ์หรือวางรายชื่อที่นี่"></textarea>
+          <p class="helper">ชื่อซ้ำจะนับเป็นสิทธิ์เดียว · เริ่ม Session ใหม่ รายชื่อ รางวัล และผลจะถูกล้าง (ผลเดิมเก็บในหน้าย้อนหลัง)</p>
+          <button class="btn btn-secondary" id="importBtn" type="button" style="margin-top:var(--space-3);width:100%"><i data-lucide="download"></i>นำรายชื่อจากการลงทะเบียน</button>
+          <p class="helper" id="importHint"></p>
+          <label class="check"><input type="checkbox" id="noRepeat" checked> ไม่ให้ผู้ที่ได้รางวัลแล้วถูกจับซ้ำ</label>
+        </section>
+
+        <section class="card" aria-labelledby="hPrizes">
+          <div class="card-head">
+            <h2 id="hPrizes"><i data-lucide="gift"></i>รางวัล</h2>
+          </div>
+          <ul class="prizes" id="prizeList"></ul>
+          <form class="row" id="prizeForm" autocomplete="off">
+            <div class="grow">
+              <label class="lbl" for="prizeName">ชื่อรางวัล</label>
+              <input class="input" id="prizeName" placeholder="เช่น บัตรกำนัล 500 บาท">
+            </div>
+            <div class="qty">
+              <label class="lbl" for="prizeQty">จำนวน</label>
+              <input class="input num" id="prizeQty" type="number" min="1" value="1" inputmode="numeric">
+            </div>
+            <button class="btn btn-secondary" type="submit"><i data-lucide="plus"></i>เพิ่ม</button>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <section class="card results" aria-labelledby="hResults">
+      <div class="card-head">
+        <h2 id="hResults"><i data-lucide="trophy"></i>ผลการจับฉลาก</h2>
+        <button class="btn btn-secondary btn-sm" id="copyBtn" type="button"><i data-lucide="copy"></i>คัดลอกผล</button>
+        <button class="btn btn-ghost btn-sm danger" id="clearBtn" type="button"><i data-lucide="trash-2"></i>ล้างผล</button>
+      </div>
+      <p class="helper" id="syncHint" style="margin:calc(-1 * var(--space-2)) 0 var(--space-3)"></p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th class="r">ลำดับ</th><th>ผู้โชคดี</th><th>รางวัล</th><th class="r">เวลา</th></tr></thead>
+          <tbody id="resultBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- Winner dialog -->
+<dialog class="win-dlg" id="winDlg" aria-labelledby="winName">
+  <div class="dlg-body">
+    <div class="win-icon"><i data-lucide="party-popper"></i></div>
+    <p class="muted">ขอแสดงความยินดีกับ</p>
+    <p class="win-name" id="winName">—</p>
+    <p class="muted">ได้รับ</p>
+    <p class="win-prize" id="winPrize">—</p>
+  </div>
+  <div class="dlg-actions">
+    <button class="btn btn-secondary" id="winClose" type="button"><i data-lucide="check"></i>ตกลง</button>
+    <button class="btn btn-primary" id="winNext" type="button"><i data-lucide="refresh-cw"></i>หมุนต่อ</button>
+  </div>
+</dialog>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/session-sync.js"></script>
+<script>
+{
+  const KEY = 'slot-raffle-v1';
+  const { $, esc, icons, toast, ask } = UI;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const DEFAULTS = {
+    names: '',
+    prizes: [],
+    winners: [],
+    noRepeat: true,
+    prizeId: '',
+    sound: true,
+    sessionId: null,   // Session ที่ผลจับรางวัลชุดนี้เป็นของ
+    unsynced: false    // มีผล/รางวัลที่ยังไม่ได้บันทึกลงประวัติของ Session
+  };
+
+  let state;
+  let spinning = false;
+
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+  const load = () => {
+    let s;
+    try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; }
+    // ล้างข้อมูลตัวอย่างจากเวอร์ชันก่อนที่ยังค้างในเบราว์เซอร์ (ข้อมูลจริงที่ผู้ใช้แก้แล้วจะไม่ถูกแตะ)
+    if (s && !s.cleanV2) {
+      if (typeof s.names === 'string' && s.names.startsWith('สมชาย ใจดี\nสุดารัตน์ แสงทอง\nธนากร วงศ์ใหญ่')) s.names = '';
+      const mock = ['p1:กระเป๋าผ้าที่ระลึก', 'p2:หูฟังไร้สาย', 'p3:บัตรกำนัล 5,000 บาท'];
+      if (Array.isArray(s.prizes) && s.prizes.length && s.prizes.every(p => mock.includes(p.id + ':' + p.name))) {
+        const ids = new Set(s.prizes.map(p => p.id));
+        s.prizes = [];
+        s.winners = (s.winners || []).filter(w => !ids.has(w.prizeId));
+        s.prizeId = '';
+      }
+      s.cleanV2 = true;
+    }
+    return s;
+  };
+
+  const nameList = () => [...new Set(state.names.split('\n').map(s => s.trim()).filter(Boolean))];
+  const wonBy = id => state.winners.filter(w => w.prizeId === id).length;
+  const left = p => Math.max(0, p.qty - wonBy(p.id));
+  const pool = () => {
+    const won = new Set(state.winners.map(w => w.name));
+    return nameList().filter(n => !state.noRepeat || !won.has(n));
+  };
+  const current = () => state.prizes.find(p => p.id === state.prizeId);
+  const rand = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+
+  /* ----- Reel ----- */
+  const strip = $('strip');
+  const itemH = () => parseFloat(getComputedStyle($('reel')).getPropertyValue('--reel-item')) || 96;
+
+  /* ----- Sound (Web Audio, no files) ----- */
+  let ac = null;
+  const audio = () => {
+    if (!state.sound) return null;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      return ac;
+    } catch (e) { return null; }
+  };
+  const tone = (freq, at, len, type, vol) => {
+    const a = audio();
+    if (!a) return;
+    const t = a.currentTime + at;
+    const o = a.createOscillator();
+    const g = a.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(a.destination);
+    o.start(t);
+    o.stop(t + len + 0.02);
+  };
+  const sfx = {
+    tick: () => tone(1100 + Math.random() * 120, 0, 0.04, 'square', 0.06),
+    stop: () => { tone(220, 0, 0.18, 'triangle', 0.25); tone(330, 0.02, 0.16, 'triangle', 0.15); },
+    win: () => [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) =>
+      tone(f, 0.12 + i * 0.11, i > 3 ? 0.5 : 0.22, 'triangle', 0.18))
+  };
+
+  const applySound = () => {
+    const on = state.sound;
+    const label = on ? 'ปิดเสียง' : 'เปิดเสียง';
+    for (const id of ['soundBtn', 'soundBtn2']) {
+      const b = $(id);
+      b.innerHTML = `<i data-lucide="${on ? 'volume-2' : 'volume-x'}"></i>`;
+      b.setAttribute('aria-label', label);
+      b.setAttribute('aria-pressed', String(on));
+      b.title = label;
+    }
+    $('soundBtn').classList.toggle('off', !on);
+    icons();
+  };
+
+  /* ----- Fullscreen ----- */
+  const machine = $('machine');
+  const floaters = () => [$('toast'), $('confetti')];
+  const setExpanded = on => {
+    machine.classList.toggle('expanded', on);
+    document.body.style.overflow = on ? 'hidden' : '';
+    floaters().forEach(el => (on ? machine : document.body).appendChild(el));
+    const label = on ? 'ออกจากโหมดเต็มหน้าจอ' : 'ขยายเต็มหน้าจอ';
+    $('fsBtn').innerHTML = `<i data-lucide="${on ? 'minimize' : 'maximize'}"></i>`;
+    $('fsBtn').setAttribute('aria-label', label);
+    $('fsBtn').title = label;
+    icons();
+    if (!spinning) requestAnimationFrame(idleReel);
+  };
+  const toggleFs = async () => {
+    const on = !machine.classList.contains('expanded');
+    if (on) {
+      // Native fullscreen when allowed; otherwise the page-level "expanded" view still fills the window
+      try { await machine.requestFullscreen?.(); } catch (e) {}
+      setExpanded(true);
+    } else {
+      if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch (e) {} }
+      setExpanded(false);
+    }
+  };
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && machine.classList.contains('expanded')) setExpanded(false);
+  });
+
+  const idleReel = () => {
+    const names = pool();
+    const last = state.winners[state.winners.length - 1];
+    const mid = last ? last.name : (names.length ? 'พร้อมจับฉลาก' : 'ยังไม่มีรายชื่อ');
+    const pick = i => names.length ? names[(i + names.length) % names.length] : '';
+    const items = [pick(0), mid, pick(1)];
+    strip.style.transition = 'none';
+    strip.style.transform = 'translateY(0)';
+    strip.innerHTML = items.map((n, i) => `<div class="${i === 1 ? 'mid' + (last ? ' hit' : '') : ''}">${esc(n)}</div>`).join('');
+    $('reel').classList.add('idle');
+  };
+
+  /* ----- Render ----- */
+  const render = () => {
+    const names = nameList();
+    const p = current();
+    $('nameCount').textContent = names.length.toLocaleString('th-TH') + ' คน';
+    $('stPool').textContent = pool().length.toLocaleString('th-TH');
+    $('stLeft').textContent = state.prizes.reduce((s, x) => s + left(x), 0).toLocaleString('th-TH');
+    $('stWon').textContent = state.winners.length.toLocaleString('th-TH');
+    $('prizeNowName').textContent = p ? `${p.name} (เหลือ ${left(p)})` : 'ยังไม่ได้เลือกรางวัล';
+
+    $('prizeSelect').innerHTML = state.prizes.length
+      ? state.prizes.map(x => `<option value="${esc(x.id)}" ${x.id === state.prizeId ? 'selected' : ''} ${left(x) ? '' : 'disabled'}>${esc(x.name)} — เหลือ ${left(x)}/${x.qty}</option>`).join('')
+      : '<option value="">ยังไม่มีรางวัล</option>';
+
+    $('prizeList').innerHTML = state.prizes.length ? state.prizes.map(x => {
+      const l = left(x);
+      return `<li class="${x.id === state.prizeId ? 'active' : ''} ${l ? '' : 'done'}">
+        <button class="pick" type="button" data-pick="${esc(x.id)}" ${l ? '' : 'disabled'}>
+          <span class="pname">${esc(x.name)}</span>
+          <span class="badge num ${l ? '' : 'success'}">${l ? `เหลือ ${l}/${x.qty}` : 'ครบแล้ว'}</span>
+        </button>
+        <button class="btn btn-ghost btn-sm btn-icon danger" type="button" data-del="${esc(x.id)}" aria-label="ลบ ${esc(x.name)}" title="ลบรางวัล"><i data-lucide="trash-2"></i></button>
+      </li>`;
+    }).join('') : `<li class="empty" style="border:0"><span><i data-lucide="gift"></i>ยังไม่มีรางวัล เพิ่มรางวัลด้านล่าง</span></li>`;
+
+    const rows = state.winners.map((w, i) => ({ w, i })).reverse();
+    $('resultBody').innerHTML = rows.length ? rows.map(({ w, i }) => `<tr class="${w.fresh ? 'fresh' : ''}">
+        <td class="r">${i + 1}</td>
+        <td class="winner">${esc(w.name)}</td>
+        <td>${esc(w.prize)}</td>
+        <td class="r muted">${esc(new Date(w.time).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }))}</td>
+      </tr>`).join('') : `<tr><td colspan="4" class="empty"><i data-lucide="trophy"></i>ยังไม่มีผลการจับฉลาก กดหมุนเพื่อเริ่ม</td></tr>`;
+    state.winners.forEach(w => delete w.fresh);
+
+    $('copyBtn').disabled = $('clearBtn').disabled = !state.winners.length || spinning;
+    $('spinBtn').disabled = spinning;
+    $('prizeSelect').disabled = spinning || !state.prizes.length;
+    $('names').disabled = spinning;
+    icons();
+  };
+
+  /* ----- Spin ----- */
+  const spin = () => {
+    if (spinning) return;
+    const p = current();
+    const names = pool();
+    if (!p) return toast('กรุณาเพิ่มหรือเลือกรางวัลก่อน', true);
+    if (!left(p)) return toast('รางวัลนี้ถูกจับครบแล้ว เลือกรางวัลอื่น', true);
+    if (!names.length) return toast('ไม่มีผู้มีสิทธิ์ลุ้นเหลืออยู่', true);
+
+    spinning = true;
+    const winner = names[rand(names.length)];
+    const fill = nameList();
+    const count = reduced.matches ? 8 : 48;
+    const items = [strip.children[1]?.textContent || ''];
+    for (let i = 0; i < count; i++) items.push(fill[rand(fill.length)]);
+    items.push(winner, fill[rand(fill.length)]);
+
+    $('reel').classList.remove('idle');
+    strip.style.transition = 'none';
+    strip.style.transform = 'translateY(0)';
+    strip.innerHTML = items.map(n => `<div>${esc(n)}</div>`).join('');
+    void strip.offsetHeight;
+
+    const target = items.length - 2;
+    const dur = reduced.matches ? 600 : 4200 + rand(800);
+    strip.style.transition = `transform ${dur}ms cubic-bezier(0.12, 0.7, 0.12, 1)`;
+    strip.style.transform = `translateY(${-(target - 1) * itemH()}px)`;
+
+    const btn = $('spinBtn');
+    btn.classList.add('spinning');
+    btn.querySelector('span').textContent = 'กำลังหมุน…';
+    render();
+
+    // Tick each time a name crosses the center line
+    const h = itemH();
+    let lastIdx = 0, lastTick = 0, ticking = true;
+    const follow = now => {
+      if (!ticking) return;
+      const y = new DOMMatrix(getComputedStyle(strip).transform).m42;
+      const idx = Math.round(-y / h);
+      if (idx !== lastIdx && now - lastTick > 28) { sfx.tick(); lastTick = now; }
+      lastIdx = idx;
+      requestAnimationFrame(follow);
+    };
+    requestAnimationFrame(follow);
+
+    setTimeout(() => {
+      ticking = false;
+      sfx.stop();
+      sfx.win();
+      strip.children[target].classList.add('hit');
+      state.winners.push({ name: winner, prize: p.name, prizeId: p.id, time: Date.now(), fresh: true });
+      spinning = false;
+      btn.classList.remove('spinning');
+      btn.querySelector('span').textContent = 'หมุนจับฉลาก';
+
+      if (!left(p)) {
+        const next = state.prizes.find(x => left(x));
+        if (next) state.prizeId = next.id;
+      }
+      changed();
+      render();
+      showWinner(winner, p.name);
+    }, dur + 60);
+  };
+
+  const showWinner = (name, prize) => {
+    $('winName').textContent = name;
+    $('winPrize').textContent = prize;
+    const more = pool().length && state.prizes.some(x => left(x));
+    $('winNext').hidden = !more;
+    $('winDlg').showModal();
+    (more ? $('winNext') : $('winClose')).focus();
+    confetti();
+  };
+
+  /* ----- Confetti ----- */
+  const cv = $('confetti');
+  const ctx = cv.getContext('2d');
+  let parts = [];
+  let raf = 0;
+  const confetti = () => {
+    if (reduced.matches) return;
+    const cs = getComputedStyle(document.documentElement);
+    const cols = ['--color-primary', '--color-accent', '--color-warning', '--color-success', '--color-info'].map(c => cs.getPropertyValue(c).trim());
+    cv.width = innerWidth * devicePixelRatio;
+    cv.height = innerHeight * devicePixelRatio;
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    for (let i = 0; i < 160; i++) {
+      parts.push({
+        x: innerWidth / 2 + (Math.random() - 0.5) * 200, y: innerHeight * 0.35,
+        vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 4,
+        r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
+        w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
+        c: cols[i % cols.length], life: 0
+      });
+    }
+    if (!raf) raf = requestAnimationFrame(tick);
+  };
+  const tick = () => {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    parts = parts.filter(p => p.y < innerHeight + 40 && p.life < 360);
+    for (const p of parts) {
+      p.life++; p.vy += 0.32; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.cos(p.life / 6));
+      ctx.restore();
+    }
+    raf = parts.length ? requestAnimationFrame(tick) : (ctx.clearRect(0, 0, innerWidth, innerHeight), 0);
+  };
+
+  /* ----- Events ----- */
+  $('spinBtn').addEventListener('click', spin);
+  $('winClose').addEventListener('click', () => $('winDlg').close());
+  $('winNext').addEventListener('click', () => { $('winDlg').close(); spin(); });
+
+  const toggleSound = () => {
+    state.sound = !state.sound;
+    save();
+    applySound();
+    if (state.sound) sfx.tick();
+  };
+  $('soundBtn').addEventListener('click', toggleSound);
+  $('soundBtn2').addEventListener('click', toggleSound);
+  $('fsBtn').addEventListener('click', toggleFs);
+
+  /* ----- Import names from today's registration session (js/store.js) ----- */
+  const showImportHint = async () => {
+    try {
+      if (!Store.hasAdminKey()) { $('importHint').textContent = 'ใส่รหัสผู้จัดที่หน้า "ลงทะเบียน Session" ก่อนนำเข้ารายชื่อ'; return; }
+      const s = await Store.getActiveSession();
+      const n = s ? (await Store.listRegistrations(s.id)).length : 0;
+      $('importHint').textContent = s
+        ? `Session: ${s.title} · ลงทะเบียนแล้ว ${n.toLocaleString('th-TH')} คน`
+        : 'ยังไม่มี Session — สร้างได้ที่หน้า "ลงทะเบียน Session" จากหน้าหลัก';
+    } catch (e) {
+      $('importHint').textContent = e.message;
+    }
+  };
+  $('importBtn').addEventListener('click', async () => {
+    if (spinning) return;
+    if (!Store.hasAdminKey()) return toast('ใส่รหัสผู้จัดที่หน้า "ลงทะเบียน Session" ก่อน', true);
+    let s, regs;
+    $('importBtn').disabled = true;
+    try {
+      s = await Store.getActiveSession();
+      regs = s ? await Store.listRegistrations(s.id) : [];
+    } catch (e) {
+      return toast(e.message, true);
+    } finally {
+      $('importBtn').disabled = false;
+    }
+    if (!s) return toast('ยังไม่มี Session ลงทะเบียน', true);
+    if (!regs.length) return toast('ยังไม่มีผู้ลงทะเบียนใน Session นี้', true);
+    ask('นำรายชื่อจากการลงทะเบียน', `แทนที่รายชื่อปัจจุบันด้วยผู้ลงทะเบียน ${regs.length} คนจาก “${s.title}” ใช่หรือไม่?`, 'นำเข้า', () => {
+      state.names = regs.map(r => r.name).join('\n');
+      $('names').value = state.names;
+      save(); render(); idleReel();
+      toast(`นำเข้า ${regs.length} รายชื่อแล้ว`);
+    }, { danger: false, icon: 'download' });
+  });
+
+  /* ----- Session history: results belong to the active Session (js/session-sync.js) -----
+     ทุกครั้งที่ผล/รางวัลเปลี่ยน บันทึกลงประวัติของ Session · เมื่อเริ่ม Session ใหม่ บันทึกผลเดิมให้เสร็จก่อน
+     แล้วล้างรายชื่อ รางวัล และผล (สลับกลับไป Session เก่า = โหลดรางวัลและผลของ Session นั้นกลับมา) */
+  const sync = SessionSync({
+    state: () => state,
+    save,
+    what: 'ผลจับรางวัล',
+    hintEl: $('syncHint'),
+    isBusy: () => spinning,
+    hasData: () => !!(state.prizes.length || state.winners.length || nameList().length),
+    payload: () => ({
+      prizes: state.prizes.map(({ id, name, qty }) => ({ id, name, qty })),
+      winners: state.winners.map(({ name, prize, prizeId, time }) => ({ name, prize, prizeId, time }))
+    }),
+    push: (sid, data) => Store.saveRaffle(sid, data),
+    pull: sid => Store.getRaffle(sid),
+    reset: saved => {
+      saved = saved || {};
+      state.names = '';
+      state.prizes = saved.prizes || [];
+      state.winners = (saved.winners || []).map(({ name, prize, prizeId, time }) => ({ name, prize, prizeId, time }));
+      state.prizeId = (state.prizes.find(left) || state.prizes[0] || {}).id || '';
+      if ($('winDlg').open) $('winDlg').close();
+      $('names').value = '';
+      render(); idleReel();
+      return state.winners.length;
+    }
+  });
+  const changed = () => sync.changed();
+
+  Store.subscribe(() => { showImportHint(); sync.tick(); });
+
+  document.addEventListener('keydown', e => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector('dialog[open]')) return;
+    if (e.target.closest('input, textarea, select')) return;
+    if (e.key === 'Escape' && machine.classList.contains('expanded') && !document.fullscreenElement) { setExpanded(false); return; }
+    if (e.key === 'm' || e.key === 'M') { toggleSound(); return; }
+    if (e.key === 'f' || e.key === 'F') { toggleFs(); return; }
+    if (e.code !== 'Space' || e.target.closest('button')) return;
+    e.preventDefault();
+    spin();
+  });
+
+  $('names').addEventListener('input', e => { state.names = e.target.value; save(); render(); idleReel(); });
+  $('noRepeat').addEventListener('change', e => { state.noRepeat = e.target.checked; save(); render(); });
+  $('prizeSelect').addEventListener('change', e => { state.prizeId = e.target.value; save(); render(); });
+
+  $('prizeList').addEventListener('click', e => {
+    const pick = e.target.closest('[data-pick]');
+    const del = e.target.closest('[data-del]');
+    if (pick && !spinning) { state.prizeId = pick.dataset.pick; save(); render(); }
+    if (del && !spinning) {
+      const p = state.prizes.find(x => x.id === del.dataset.del);
+      ask('ลบรางวัล', `ต้องการลบ “${p.name}” ออกจากรายการใช่หรือไม่? ผลการจับฉลากที่บันทึกไว้แล้วจะยังคงอยู่`, 'ลบรางวัล', () => {
+        state.prizes = state.prizes.filter(x => x.id !== p.id);
+        if (state.prizeId === p.id) state.prizeId = (state.prizes.find(x => left(x)) || state.prizes[0] || {}).id || '';
+        changed(); render();
+        toast('ลบรางวัลแล้ว');
+      });
+    }
+  });
+
+  $('prizeForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('prizeName').value.trim();
+    const qty = Math.max(1, parseInt($('prizeQty').value, 10) || 1);
+    if (!name) { $('prizeName').focus(); return toast('กรุณาใส่ชื่อรางวัล', true); }
+    const id = 'p' + Date.now().toString(36);
+    state.prizes.push({ id, name, qty });
+    if (!current() || !left(current())) state.prizeId = id;
+    $('prizeName').value = '';
+    $('prizeQty').value = 1;
+    changed(); render();
+    toast('เพิ่มรางวัลแล้ว');
+  });
+
+  $('copyBtn').addEventListener('click', async () => {
+    const text = ['ลำดับ\tผู้โชคดี\tรางวัล\tเวลา', ...state.winners.map((w, i) =>
+      `${i + 1}\t${w.name}\t${w.prize}\t${new Date(w.time).toLocaleString('th-TH')}`)].join('\n');
+    try { await navigator.clipboard.writeText(text); toast('คัดลอกผลแล้ว วางใน Excel ได้ทันที'); }
+    catch (err) { toast('คัดลอกไม่สำเร็จ', true); }
+  });
+
+  $('clearBtn').addEventListener('click', () => {
+    ask('ล้างผลการจับฉลาก', `ผลทั้งหมด ${state.winners.length} รายการจะถูกลบ ทั้งในหน้านี้และในประวัติของ Session นี้ และจำนวนรางวัลจะกลับมาเต็มเหมือนเดิม`, 'ล้างผล', () => {
+      state.winners = [];
+      state.prizeId = (state.prizes[0] || {}).id || '';
+      changed(); render(); idleReel();
+      toast('ล้างผลแล้ว');
+    });
+  });
+
+  addEventListener('resize', () => { if (!spinning) idleReel(); });
+
+  /* ----- Boot ----- */
+  const start = data => {
+    state = Object.assign({}, DEFAULTS, { cleanV2: true }, load() || {}, data && data.names !== undefined ? data : {});
+    save();
+    $('names').value = state.names;
+    $('noRepeat').checked = state.noRepeat;
+    applySound();
+    render();
+    idleReel();
+    showImportHint();
+    sync.show();
+    sync.tick();
+  };
+  window.claude?.hot?.snapshot?.(() => state);
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

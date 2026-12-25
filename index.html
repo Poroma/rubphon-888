@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>รับพร@888</title>
+<meta name="claude:search" content="หน้าหลักรับพร@888 สำหรับเลือกโปรแกรมที่จะใช้ในงาน เช่น จับรางวัลแบบเครื่องสล็อต พร้อมแถบสถานะ Session ลงทะเบียนวันนี้และลิงก์ไปหน้าสร้าง QR ลงทะเบียน การ์ดโปรแกรมบนพื้นสะอาดตา เลือกธีมสีได้ รองรับโหมดมืด Launcher, program picker, event hub.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2332175f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/base.css">
+<script>/* apply saved theme before paint (avoids a flash) */try{const p=JSON.parse(localStorage.getItem('rp-ui')||'{}');if(p.theme)document.documentElement.dataset.theme=p.theme;if(p.palette)document.documentElement.dataset.palette=p.palette}catch(e){}</script>
+<style>
+/* ===== Hub-only styles ===== */
+.hero { padding: var(--space-12) 0 var(--space-8); }
+.hero h2 { font-size: var(--text-3xl); font-weight: 700; }
+.hero p { color: var(--color-text-muted); margin-top: var(--space-2); max-width: 60ch; }
+
+.session-bar {
+  display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;
+  padding: var(--space-4) var(--space-6);
+  border-left: 4px solid var(--color-primary);
+}
+.session-bar .ico {
+  width: var(--control-lg); height: var(--control-lg); border-radius: var(--radius-md); flex: none;
+  display: grid; place-items: center; background: var(--color-primary-100); color: var(--color-primary);
+}
+.session-bar .ico svg.lucide { width: 24px; height: 24px; }
+.session-bar .info { flex: 1 1 220px; }
+.session-bar .info b { display: block; font-size: var(--text-lg); font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.session-bar .info span { color: var(--color-text-muted); font-size: var(--text-sm); }
+
+.section-title { margin: var(--space-10) 0 var(--space-4); font-size: var(--text-lg); font-weight: 600; }
+.programs { display: grid; gap: var(--space-6); grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.program {
+  display: flex; flex-direction: column; gap: var(--space-4);
+  color: inherit; text-decoration: none; min-height: 240px;
+  transition: border-color var(--duration-fast) var(--ease-standard), transform var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard);
+}
+a.program:hover { border-color: var(--color-primary-300); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.program .tile {
+  width: 64px; height: 64px; border-radius: var(--radius-lg);
+  display: grid; place-items: center;
+  background: var(--color-primary); color: var(--color-on-primary);
+}
+.program .tile svg.lucide { width: 32px; height: 32px; }
+.program.soon .tile { background: var(--color-surface-alt); color: var(--color-text-muted); }
+.program h3 { font-size: var(--text-xl); font-weight: 700; }
+.program p { color: var(--color-text-muted); flex: 1; }
+.program .go { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.program .go .btn { pointer-events: none; }
+.program.soon { border-style: dashed; box-shadow: none; }
+footer { color: var(--color-text-muted); font-size: var(--text-sm); padding: var(--space-8) 0; border-top: 1px solid var(--color-border); margin-top: var(--space-16); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <div class="logo" aria-hidden="true"><i data-lucide="crown"></i></div>
+      <div>
+        <h1>รับพร@888</h1>
+        <small>เลือกโปรแกรมที่จะใช้</small>
+      </div>
+    </a>
+    <div data-shell-tools></div>
+  </div>
+</header>
+
+<main style="padding-top:0">
+  <div class="wrap">
+    <section class="hero">
+      <h2>วันนี้จะใช้โปรแกรมอะไร</h2>
+      <p>เปิด Session ลงทะเบียนให้ผู้เข้าร่วมสแกน QR ก่อน แล้วเลือกโปรแกรมด้านล่าง รายชื่อจากการลงทะเบียนจะนำไปใช้ในโปรแกรมได้</p>
+    </section>
+
+    <section class="card session-bar" aria-labelledby="sesTitle">
+      <div class="ico" aria-hidden="true"><i data-lucide="qr-code"></i></div>
+      <div class="info">
+        <b id="sesTitle">ยังไม่มี Session วันนี้</b>
+        <span id="sesMeta">สร้าง Session เพื่อเปิดลิงก์และ QR สำหรับลงทะเบียน</span>
+      </div>
+      <a class="btn btn-ghost" href="history.html"><i data-lucide="history"></i>ย้อนหลัง</a>
+      <a class="btn btn-secondary" href="session.html" id="sesBtn"><i data-lucide="user-plus"></i><span>ลงทะเบียน Session</span></a>
+    </section>
+
+    <h2 class="section-title">โปรแกรม</h2>
+    <div class="programs" id="programs"></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">รับพร@888 · เพิ่มโปรแกรมใหม่ได้ที่ js/programs.js</div>
+</footer>
+
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/programs.js"></script>
+<script>
+{
+  const { $, esc, icons, thaiDate } = UI;
+
+  const renderPrograms = () => {
+    $('programs').innerHTML = PROGRAMS.map(p => p.ready ? `
+      <a class="card program" href="${esc(p.href)}">
+        <div class="tile" aria-hidden="true"><i data-lucide="${esc(p.icon)}"></i></div>
+        <h3>${esc(p.title)}</h3>
+        <p>${esc(p.desc)}</p>
+        <div class="go"><span class="badge success">พร้อมใช้งาน</span><span class="btn btn-primary">เข้าโปรแกรม<i data-lucide="arrow-right"></i></span></div>
+      </a>` : `
+      <div class="card program soon" aria-disabled="true">
+        <div class="tile" aria-hidden="true"><i data-lucide="${esc(p.icon)}"></i></div>
+        <h3>${esc(p.title)}</h3>
+        <p>${esc(p.desc)}</p>
+        <div class="go"><span class="badge muted">เร็วๆ นี้</span></div>
+      </div>`).join('');
+    icons();
+  };
+
+  const renderSession = async () => {
+    try {
+      const s = await Store.getActiveSession();
+      if (!s) return;
+      // Counting registrations needs the admin key in Google Sheets mode
+      const n = Store.hasAdminKey() ? (await Store.listRegistrations(s.id)).length : null;
+      $('sesTitle').textContent = s.title;
+      $('sesMeta').textContent = [thaiDate(s.date), n === null ? null : `ลงทะเบียนแล้ว ${n.toLocaleString('th-TH')} คน`, s.open ? 'เปิดรับอยู่' : 'ปิดรับแล้ว'].filter(Boolean).join(' · ');
+      $('sesBtn').querySelector('span').textContent = 'จัดการลงทะเบียน';
+    } catch (e) {
+      $('sesMeta').textContent = e.message;
+    }
+  };
+
+  renderPrograms();
+  renderSession();
+  Store.subscribe(renderSession);
+}
+</script>
+</body>
+</html>

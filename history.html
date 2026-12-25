@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session ย้อนหลัง · รับพร@888</title>
+<meta name="claude:search" content="หน้ารายการ Session ลงทะเบียนย้อนหลังของทุกงาน แสดงชื่องาน วันที่ รหัส จำนวนผู้ลงทะเบียน ผลจับรางวัล และผลสอยดาว ค้นหาได้ สลับกลับไปใช้ Session เก่า ดูและคัดลอกรายชื่อหรือผู้โชคดี หรือลบทั้งงาน Event history, session archive, prize winners.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2332175f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Anuphan:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/base.css">
+<script>/* apply saved theme before paint (avoids a flash) */try{const p=JSON.parse(localStorage.getItem('rp-ui')||'{}');if(p.theme)document.documentElement.dataset.theme=p.theme;if(p.palette)document.documentElement.dataset.palette=p.palette}catch(e){}</script>
+<style>
+/* ===== History-only styles ===== */
+.hero { padding: var(--space-10) 0 var(--space-6); }
+.hero h2 { font-size: var(--text-3xl); font-weight: 700; }
+.hero p { color: var(--color-text-muted); margin-top: var(--space-2); max-width: 64ch; }
+
+.stats { display: grid; gap: var(--space-4); grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: var(--space-6); }
+@media (max-width: 760px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat { padding: var(--space-4) var(--space-6); }
+.stat b { display: block; font-family: var(--font-heading); font-size: var(--text-3xl); font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--color-text-muted); font-size: var(--text-sm); }
+@media (max-width: 640px) { .stat { padding: var(--space-3) var(--space-4); } .stat b { font-size: var(--text-2xl); } }
+
+.toolbar { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); flex-wrap: wrap; }
+.search { position: relative; flex: 1 1 240px; }
+.search svg.lucide { position: absolute; left: var(--space-3); top: 50%; transform: translateY(-50%); color: var(--color-text-muted); pointer-events: none; }
+.search .input { padding-left: var(--space-10); }
+
+.list { display: grid; gap: var(--space-3); }
+.item {
+  display: grid; gap: var(--space-4); align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: var(--space-4) var(--space-6);
+}
+.item.active { border-color: var(--color-primary); background: var(--color-primary-50); }
+.item h3 { font-size: var(--text-lg); font-weight: 600; overflow-wrap: anywhere; display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.item .meta { color: var(--color-text-muted); font-size: var(--text-sm); margin-top: var(--space-1); }
+.item .meta code { font-family: var(--font-mono); color: var(--color-text); letter-spacing: .08em; }
+.item .count { text-align: right; display: flex; gap: var(--space-6); }
+.item .count > div { min-width: 64px; }
+.item .count b { display: block; font-family: var(--font-heading); font-size: var(--text-2xl); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.item .count span { color: var(--color-text-muted); font-size: var(--text-xs); }
+.item .acts { grid-column: 1 / -1; display: flex; gap: var(--space-2); flex-wrap: wrap; padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+.item .acts .del { margin-left: auto; }
+.badge.primary { background: var(--color-primary); color: var(--color-on-primary); }
+
+.state { text-align: center; padding: var(--space-12) var(--space-4); color: var(--color-text-muted); }
+.state svg.lucide { width: 24px; height: 24px; display: block; margin: 0 auto var(--space-3); }
+.state .btn { margin-top: var(--space-4); }
+
+.names-dlg { width: min(800px, calc(100vw - var(--space-8))); }
+.names-dlg .dlg-body { max-height: 70vh; overflow: auto; }
+.names-dlg h2 { margin-bottom: var(--space-1); }
+td.name { font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html" title="กลับหน้าเลือกโปรแกรม">
+      <div class="logo" aria-hidden="true"><i data-lucide="crown"></i></div>
+      <div>
+        <h1>Session ย้อนหลัง</h1>
+        <small>รับพร@888 · สำหรับผู้จัดงาน</small>
+      </div>
+    </a>
+    <a class="btn btn-ghost" href="session.html"><i data-lucide="calendar-days"></i><span class="hide-sm">Session วันนี้</span></a>
+    <a class="btn btn-ghost" href="index.html"><i data-lucide="house"></i><span class="hide-sm">หน้าหลัก</span></a>
+    <div data-shell-tools></div>
+  </div>
+</header>
+
+<main style="padding-top:0">
+  <div class="wrap">
+    <section class="hero">
+      <h2>ทุก Session ที่เคยจัด</h2>
+      <p>สลับกลับไปใช้ Session เก่า (เช่น งาน 2 วัน หรือเปิดรับเพิ่ม) ดูหรือคัดลอกรายชื่อและผลจับรางวัลย้อนหลัง และลบงานที่ไม่ใช้แล้ว</p>
+    </section>
+
+    <div class="stats">
+      <div class="card stat"><b id="stSes">–</b><span>Session ทั้งหมด</span></div>
+      <div class="card stat"><b id="stRegs">–</b><span>ผู้ลงทะเบียนรวม</span></div>
+      <div class="card stat"><b id="stAvg">–</b><span>เฉลี่ยต่อ Session</span></div>
+      <div class="card stat"><b id="stWins">–</b><span>รางวัลที่แจกแล้ว</span></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search">
+        <i data-lucide="search"></i>
+        <label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">ค้นหา Session</label>
+        <input class="input" id="q" type="search" placeholder="ค้นหาชื่องาน รหัส หรือวันที่">
+      </div>
+      <button class="btn btn-secondary" id="refresh" type="button"><i data-lucide="refresh-cw"></i>รีเฟรช</button>
+    </div>
+
+    <div class="list" id="list" aria-live="polite">
+      <div class="card state">กำลังโหลด…</div>
+    </div>
+  </div>
+</main>
+
+<!-- Names of one session -->
+<dialog class="names-dlg" id="namesDlg" aria-labelledby="namesTitle">
+  <div class="dlg-body">
+    <h2 id="namesTitle">รายชื่อ</h2>
+    <p class="muted" id="namesSub" style="margin-bottom:var(--space-4)"></p>
+    <div class="table-wrap">
+      <table>
+        <thead id="namesHead"></thead>
+        <tbody id="namesBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="dlg-actions">
+    <button class="btn btn-secondary" id="namesCopy" type="button"><i data-lucide="copy"></i><span>คัดลอก</span></button>
+    <button class="btn btn-primary" id="namesClose" type="button"><i data-lucide="x"></i>ปิด</button>
+  </div>
+</dialog>
+
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script>
+{
+  const { $, esc, icons, toast, ask, thaiDate, copy } = UI;
+  let sessions = [];
+  let dlgCopy = { text: '', msg: '' };
+
+  const fmt = n => Number(n || 0).toLocaleString('th-TH');
+  const soidao = s => (s.games && s.games.soidao) || { plays: 0, prizes: 0 };
+  const prizesOf = s => (s.winners || 0) + soidao(s).prizes;   // raffle winners + Soi Dao prize stars
+
+  const renderStats = () => {
+    const total = sessions.reduce((s, x) => s + (x.count || 0), 0);
+    $('stSes').textContent = fmt(sessions.length);
+    $('stRegs').textContent = fmt(total);
+    $('stAvg').textContent = sessions.length ? fmt(Math.round(total / sessions.length)) : '0';
+    $('stWins').textContent = fmt(sessions.reduce((s, x) => s + prizesOf(x), 0));
+  };
+
+  const renderList = () => {
+    const q = $('q').value.trim().toLowerCase();
+    const rows = sessions.filter(s => !q || [s.title, s.id, s.date, thaiDate(s.date)].join(' ').toLowerCase().includes(q));
+    if (!sessions.length) {
+      $('list').innerHTML = `<div class="card state"><i data-lucide="calendar-plus"></i>ยังไม่มี Session<br><a class="btn btn-primary" href="session.html"><i data-lucide="plus"></i>สร้าง Session แรก</a></div>`;
+    } else if (!rows.length) {
+      $('list').innerHTML = `<div class="card state"><i data-lucide="search"></i>ไม่พบ Session ที่ตรงกับ “${esc(q)}”</div>`;
+    } else {
+      $('list').innerHTML = rows.map(s => `
+        <article class="card item ${s.active ? 'active' : ''}">
+          <div>
+            <h3>${esc(s.title)}
+              ${s.active ? '<span class="badge primary">กำลังใช้งาน</span>' : ''}
+              <span class="badge ${s.open ? 'success' : 'muted'}">${s.open ? 'เปิดรับ' : 'ปิดรับ'}</span>
+            </h3>
+            <p class="meta">${esc(thaiDate(s.date))} · รหัส <code>${esc(s.id)}</code></p>
+          </div>
+          <div class="count">
+            <div><b>${fmt(s.count)}</b><span>ผู้ลงทะเบียน</span></div>
+            <div><b>${fmt(prizesOf(s))}</b><span>ได้รางวัล</span></div>
+          </div>
+          <div class="acts">
+            ${s.active
+              ? '<a class="btn btn-secondary btn-sm" href="session.html"><i data-lucide="qr-code"></i>เปิด QR / จัดการ</a>'
+              : `<button class="btn btn-secondary btn-sm" type="button" data-use="${esc(s.id)}"><i data-lucide="rotate-ccw"></i>ใช้ Session นี้</button>`}
+            <button class="btn btn-ghost btn-sm" type="button" data-names="${esc(s.id)}" ${s.count ? '' : 'disabled'}><i data-lucide="users"></i>ดูรายชื่อ</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-wins="${esc(s.id)}" ${s.winners ? '' : 'disabled'}><i data-lucide="trophy"></i>ผลจับรางวัล</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-soidao="${esc(s.id)}" ${soidao(s).plays ? '' : 'disabled'}><i data-lucide="star"></i>ผลสอยดาว</button>
+            <button class="btn btn-ghost btn-sm danger del" type="button" data-del="${esc(s.id)}"><i data-lucide="trash-2"></i>ลบ</button>
+          </div>
+        </article>`).join('');
+    }
+    icons();
+  };
+
+  const load = async () => {
+    if (!Store.hasAdminKey()) {
+      $('list').innerHTML = `<div class="card state"><i data-lucide="key-round"></i>ต้องใส่รหัสผู้จัด (Admin key) ก่อนดู Session ย้อนหลัง<br><a class="btn btn-primary" href="session.html"><i data-lucide="key-round"></i>ไปใส่รหัสที่หน้า Session วันนี้</a></div>`;
+      icons();
+      return;
+    }
+    $('refresh').disabled = true;
+    try {
+      sessions = await Store.listSessions();
+      renderStats();
+      renderList();
+    } catch (e) {
+      $('list').innerHTML = `<div class="card state"><i data-lucide="triangle-alert"></i>${esc(e.message)}</div>`;
+      icons();
+    } finally {
+      $('refresh').disabled = false;
+    }
+  };
+
+  const find = id => sessions.find(s => s.id === id);
+
+  /* ----- Events ----- */
+  $('q').addEventListener('input', renderList);
+  $('refresh').addEventListener('click', load);
+
+  $('list').addEventListener('click', async e => {
+    const use = e.target.closest('[data-use]');
+    const names = e.target.closest('[data-names]');
+    const wins = e.target.closest('[data-wins]');
+    const stars = e.target.closest('[data-soidao]');
+    const del = e.target.closest('[data-del]');
+
+    if (use) {
+      const s = find(use.dataset.use);
+      ask('ใช้ Session นี้', `เปลี่ยน Session ที่ใช้งานเป็น “${s.title}” หน้าหลักและ QR จะใช้ Session นี้แทน ส่วนหน้าจับรางวัลและสอยดาวจะเก็บผลของ Session ปัจจุบัน แล้วโหลดรางวัลและผลเดิมของ Session นี้มาแทน`, 'ใช้ Session นี้', async () => {
+        try {
+          await Store.setActive(s.id);
+          toast(`ใช้ “${s.title}” แล้ว`);
+          await load();
+        } catch (err) { toast(err.message, true); }
+      }, { danger: false, icon: 'rotate-ccw' });
+    }
+
+    if (names || wins || stars) {
+      const btn = names || wins || stars;
+      const s = find(btn.dataset.names || btn.dataset.wins || btn.dataset.soidao);
+      const hm = t => esc(new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }));
+      let rows;
+      btn.disabled = true;
+      try {
+        rows = names ? await Store.listRegistrations(s.id)
+          : wins ? (await Store.getRaffle(s.id)).winners
+          : (await Store.getGame(s.id, 'soidao')).plays;
+      } catch (err) {
+        return toast(err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+      $('namesTitle').textContent = (names ? 'รายชื่อ · ' : wins ? 'ผลจับรางวัล · ' : 'ผลสอยดาว · ') + s.title;
+      if (stars) {
+        const hits = rows.filter(p => p.prize).length;
+        $('namesSub').textContent = `${thaiDate(s.date)} · สอย ${fmt(rows.length)} ดวง · ได้รางวัล ${fmt(hits)}`;
+        $('namesHead').innerHTML = '<tr><th class="r">ลำดับ</th><th class="r">ดาว</th><th>ผู้สอย</th><th>ผล</th><th class="r">เวลา</th></tr>';
+        $('namesBody').innerHTML = rows.map((p, i) => `<tr>
+            <td class="r">${i + 1}</td><td class="r">${esc(p.ref)}</td><td class="name">${esc(p.player || '—')}</td>
+            <td class="${p.prize ? '' : 'muted'}">${esc(p.result)}</td><td class="r muted">${hm(p.time)}</td></tr>`).join('');
+        dlgCopy = {
+          text: ['ลำดับ\tดาว\tผู้สอย\tผล\tเวลา', ...rows.map((p, i) => `${i + 1}\t${p.ref}\t${p.player || ''}\t${p.result}\t${new Date(p.time).toLocaleString('th-TH')}`)].join('\n'),
+          msg: `คัดลอกผล ${rows.length} รายการแล้ว วางใน Excel ได้ทันที`
+        };
+      } else if (names) {
+        $('namesSub').textContent = `${thaiDate(s.date)} · ${fmt(rows.length)} คน`;
+        $('namesHead').innerHTML = '<tr><th class="r">ลำดับ</th><th>ชื่อ-นามสกุล</th><th>รหัส</th><th class="r">เวลา</th></tr>';
+        $('namesBody').innerHTML = rows.map((r, i) => `<tr>
+            <td class="r">${i + 1}</td><td class="name">${esc(r.name)}</td><td class="muted">${esc(r.code || '—')}</td>
+            <td class="r muted">${hm(r.time)}</td></tr>`).join('');
+        dlgCopy = { text: rows.map(r => r.name).join('\n'), msg: `คัดลอก ${rows.length} รายชื่อแล้ว` };
+      } else {
+        $('namesSub').textContent = `${thaiDate(s.date)} · แจกแล้ว ${fmt(rows.length)} รางวัล`;
+        $('namesHead').innerHTML = '<tr><th class="r">ลำดับ</th><th>ผู้โชคดี</th><th>รางวัล</th><th class="r">เวลา</th></tr>';
+        $('namesBody').innerHTML = rows.map((w, i) => `<tr>
+            <td class="r">${i + 1}</td><td class="name">${esc(w.name)}</td><td>${esc(w.prize)}</td>
+            <td class="r muted">${hm(w.time)}</td></tr>`).join('');
+        dlgCopy = {
+          text: ['ลำดับ\tผู้โชคดี\tรางวัล\tเวลา', ...rows.map((w, i) => `${i + 1}\t${w.name}\t${w.prize}\t${new Date(w.time).toLocaleString('th-TH')}`)].join('\n'),
+          msg: `คัดลอกผล ${rows.length} รายการแล้ว วางใน Excel ได้ทันที`
+        };
+      }
+      $('namesDlg').showModal();
+      $('namesClose').focus();
+    }
+
+    if (del) {
+      const s = find(del.dataset.del);
+      const extra = s.active ? ' Session นี้กำลังใช้งานอยู่ หลังลบต้องสร้าง Session ใหม่' : '';
+      ask('ลบ Session', `ลบ “${s.title}” ผู้ลงทะเบียน ${fmt(s.count)} คน ผลจับรางวัล ${fmt(s.winners)} รายการ และผลสอยดาว ${fmt(soidao(s).plays)} ดวง${Store.mode === 'sheets' ? ' ออกจาก Google Sheet' : ''} ถาวร กู้คืนไม่ได้${extra}`, 'ลบ Session', async () => {
+        try {
+          await Store.deleteSession(s.id);
+          toast('ลบ Session แล้ว');
+          await load();
+        } catch (err) { toast(err.message, true); }
+      });
+    }
+  });
+
+  $('namesCopy').addEventListener('click', () => copy(dlgCopy.text, dlgCopy.msg));
+  $('namesClose').addEventListener('click', () => $('namesDlg').close());
+
+  load();
+}
+</script>
+</body>
+</html>

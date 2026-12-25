@@ -1,0 +1,10 @@
+# Local notes — note.txt holds the real ADMIN_KEY from the Apps Script log. Never commit it.
+note.txt
+*.local.*
+
+# OS / editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.claude/
